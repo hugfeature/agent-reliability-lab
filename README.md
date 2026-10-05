@@ -6,7 +6,7 @@
 
 **0.2 新增：Markdown → Agent 文件交接 → 引用校验 → 可评审用例。** 可以把打包后的请求交给已有 Claude/Codex 会话，回填 JSON 后由同一个 Harness 校验。仓库不启动或连接外部 Agent，示例附有固定参考响应，可直接离线复现。
 
-**当前状态：模拟数据上的领域流程实现。** 无模型调用、无 API Key、无第三方 Python 依赖；真实浏览器执行需额外安装 Node.js 和 Playwright。模型自主规划、真实网站与实际专利检索尚未接入。示例与业务规则全部从零编造，不包含公司文档、代码、流程、真实数据或专有规则。
+**当前状态：模拟数据上的领域流程实现。** 无模型调用、无 API Key、无第三方 Python 依赖；真实浏览器执行需额外安装 Node.js 和 Playwright。模型自主规划、真实网站与自动专利检索尚未接入；已完成一轮独立的公开专利人工检索记录。示例与业务规则全部从零编造，不包含公司文档、代码、流程、真实数据或专有规则。
 
 ## 立即运行
 
@@ -51,7 +51,7 @@ python -m arl run examples/patent/casefile/complete.json --out runs/patent-draft
 python -m arl run examples/patent/casefile/gap.json --out runs/patent-gap
 ```
 
-生成 `disclosure.md`、材料索引、引文、候选和未执行的检索计划。资料未独立验证、未检索时维持待评审状态；不会自动宣称效果或可专利性。可直接查看 [已生成的模拟交底草稿](examples/patent/casefile/expected-disclosure.md)，详情见 [专利材料流程](docs/patent-workflow.md)。
+生成 `disclosure.md`、材料索引、引文、候选和未执行的检索计划。资料未独立验证、未检索时维持待评审状态；不会自动宣称效果或可专利性。可直接查看 [已生成的模拟交底草稿](examples/patent/casefile/expected-disclosure.md)，详情见 [专利材料流程](docs/patent-workflow.md)。另见 [公开专利初步检索与对照](research/patent/2026-10-05/README.md)，明确区分真实公开文献与模拟候选。
 
 ## 从 Markdown 开始
 

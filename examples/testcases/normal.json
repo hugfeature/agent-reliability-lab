@@ -1,0 +1,76 @@
+{
+  "schema_version": "1",
+  "task_id": "demo-item-validation",
+  "domain": "testcases",
+  "data_origin": "synthetic",
+  "scope": [
+    "R-001"
+  ],
+  "sources": {
+    "demo-spec#item": "模拟规则：数量为1到5的整数。合法数量保存成功；超出范围则拒绝保存。"
+  },
+  "requirements": [
+    {
+      "id": "R-001",
+      "title": "模拟物品数量校验",
+      "source_refs": [
+        "demo-spec#item"
+      ],
+      "scenarios": [
+        {
+          "title": "合法数量保存",
+          "kind": "normal",
+          "preconditions": [],
+          "data": {
+            "quantity": 3
+          },
+          "steps": [
+            "设置 quantity = 3",
+            "点击保存"
+          ],
+          "expected": "保存成功"
+        },
+        {
+          "title": "最小数量保存",
+          "kind": "boundary",
+          "preconditions": [],
+          "data": {
+            "quantity": 1
+          },
+          "steps": [
+            "设置 quantity = 1",
+            "点击保存"
+          ],
+          "expected": "保存成功"
+        },
+        {
+          "title": "最大数量保存",
+          "kind": "boundary",
+          "preconditions": [],
+          "data": {
+            "quantity": 5
+          },
+          "steps": [
+            "设置 quantity = 5",
+            "点击保存"
+          ],
+          "expected": "保存成功"
+        },
+        {
+          "title": "数量超出上界",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "quantity": 6
+          },
+          "steps": [
+            "设置 quantity = 6",
+            "点击保存"
+          ],
+          "expected": "拒绝保存"
+        }
+      ],
+      "gaps": []
+    }
+  ]
+}

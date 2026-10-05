@@ -1,0 +1,79 @@
+{
+  "schema_version": "1",
+  "task_id": "browser-pass",
+  "domain": "ui",
+  "data_origin": "synthetic",
+  "backend": "browser",
+  "fixture": "form.html",
+  "execution_policy": "reliable",
+  "action_timeout_ms": 600,
+  "sources": {
+    "demo#quantity": "数量必须为1到5的整数，有效时保存成功，否则提示数量必须为1到5的整数。"
+  },
+  "ui_cases": [
+    {
+      "id": "UI-valid",
+      "title": "数量 3 的保存结果",
+      "source_refs": [
+        "demo#quantity"
+      ],
+      "steps": [
+        {
+          "action": "fill",
+          "locator": {
+            "by": "test_id",
+            "value": "quantity"
+          },
+          "value": "3"
+        },
+        {
+          "action": "click",
+          "locator": {
+            "by": "test_id",
+            "value": "save"
+          }
+        },
+        {
+          "action": "assert_text",
+          "locator": {
+            "by": "test_id",
+            "value": "status"
+          },
+          "expected": "保存成功"
+        }
+      ]
+    },
+    {
+      "id": "UI-invalid",
+      "title": "数量 6 的保存结果",
+      "source_refs": [
+        "demo#quantity"
+      ],
+      "steps": [
+        {
+          "action": "fill",
+          "locator": {
+            "by": "test_id",
+            "value": "quantity"
+          },
+          "value": "6"
+        },
+        {
+          "action": "click",
+          "locator": {
+            "by": "test_id",
+            "value": "save"
+          }
+        },
+        {
+          "action": "assert_text",
+          "locator": {
+            "by": "test_id",
+            "value": "status"
+          },
+          "expected": "数量必须为1到5的整数"
+        }
+      ]
+    }
+  ]
+}

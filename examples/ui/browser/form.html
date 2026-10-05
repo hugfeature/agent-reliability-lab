@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>模拟物品登记</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#edf1f6;color:#17243a;margin:0;padding:48px}
+main{max-width:520px;margin:auto;background:white;padding:32px;border-radius:16px;box-shadow:0 8px 24px #17243a10}
+h1{font-size:26px;margin:0 0 12px}p{color:#52627b;line-height:1.6}
+label{display:block;margin:24px 0 8px}input,button{box-sizing:border-box;width:100%;padding:12px;font:inherit;border-radius:8px;border:1px solid #bcc8d9}
+button{background:#2459d2;color:white;border:0;margin-top:20px;cursor:pointer}
+[role=status]{background:#edf4ff;padding:16px;border-radius:8px;min-height:20px}
+</style>
+<main>
+<h1>模拟物品登记</h1>
+<p>此页面仅用于可复现的 UI 测试。数量必须为 1 到 5 的整数。</p>
+<form id="form">
+<label for="quantity">数量</label>
+<input id="quantity" data-testid="quantity" value="3" autocomplete="off">
+<button data-testid="save" type="submit">保存</button>
+</form>
+<p role="status" data-testid="status">等待保存</p>
+</main>
+<script>
+document.getElementById('form').addEventListener('submit',event=>{
+ event.preventDefault();
+ const value=Number(document.getElementById('quantity').value);
+ document.querySelector('[data-testid="status"]').textContent=
+   Number.isInteger(value)&&value>=1&&value<=5?'保存成功':'数量必须为1到5的整数';
+});
+</script>
+</html>

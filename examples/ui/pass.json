@@ -1,0 +1,16 @@
+{
+  "schema_version": "1",
+  "task_id": "demo-ui-pass",
+  "domain": "ui",
+  "data_origin": "synthetic",
+  "observations": {
+    "#save-status": "保存成功"
+  },
+  "checks": [
+    {
+      "id": "UI-001",
+      "locator": "#save-status",
+      "expected": "保存成功"
+    }
+  ]
+}

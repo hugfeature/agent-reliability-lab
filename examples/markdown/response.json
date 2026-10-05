@@ -1,0 +1,204 @@
+{
+  "exchange_version": "1",
+  "request_id": "5857df31abc3638abae99cf68bff92f44bdece6177bee6de7a28d3da77a34275",
+  "producer": {
+    "name": "reference-fixture",
+    "model": "none"
+  },
+  "requirements": [
+    {
+      "id": "R-001",
+      "title": "数量必须是范围内整数",
+      "evidence": [
+        {
+          "source_ref": "L00005-L00005",
+          "quote": "数量 quantity 必须是 1 到 5 的整数。数量有效时允许保存；超出范围或不是整数时拒绝保存。"
+        }
+      ],
+      "scenarios": [
+        {
+          "title": "合法整数保存",
+          "kind": "normal",
+          "preconditions": [],
+          "data": {
+            "quantity": 3
+          },
+          "steps": [
+            "设置 quantity = 3",
+            "点击保存"
+          ],
+          "expected": "允许保存"
+        },
+        {
+          "title": "数量下边界",
+          "kind": "boundary",
+          "preconditions": [],
+          "data": {
+            "quantity": 1
+          },
+          "steps": [
+            "设置 quantity = 1",
+            "点击保存"
+          ],
+          "expected": "允许保存"
+        },
+        {
+          "title": "数量上边界",
+          "kind": "boundary",
+          "preconditions": [],
+          "data": {
+            "quantity": 5
+          },
+          "steps": [
+            "设置 quantity = 5",
+            "点击保存"
+          ],
+          "expected": "允许保存"
+        },
+        {
+          "title": "数量小于下界",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "quantity": 0
+          },
+          "steps": [
+            "设置 quantity = 0",
+            "点击保存"
+          ],
+          "expected": "拒绝保存"
+        },
+        {
+          "title": "数量大于上界",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "quantity": 6
+          },
+          "steps": [
+            "设置 quantity = 6",
+            "点击保存"
+          ],
+          "expected": "拒绝保存"
+        },
+        {
+          "title": "数量不是整数",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "quantity": 2.5
+          },
+          "steps": [
+            "设置 quantity = 2.5",
+            "点击保存"
+          ],
+          "expected": "拒绝保存"
+        },
+        {
+          "title": "数量为非数字",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "quantity": "abc"
+          },
+          "steps": [
+            "设置 quantity = abc",
+            "点击保存"
+          ],
+          "expected": "拒绝保存"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "R-002",
+      "title": "状态与权限共同限制名称修改",
+      "evidence": [
+        {
+          "source_ref": "L00009-L00009",
+          "quote": "记录状态 state 为 draft 时允许修改名称；为 archived 时名称只读。"
+        },
+        {
+          "source_ref": "L00013-L00013",
+          "quote": "仅 role 为 editor 的用户可以修改名称，viewer 只能查看。状态规则与权限规则必须同时满足。"
+        }
+      ],
+      "scenarios": [
+        {
+          "title": "编辑者修改草稿名称",
+          "kind": "normal",
+          "preconditions": [],
+          "data": {
+            "role": "editor",
+            "state": "draft",
+            "name": "模拟物品乙"
+          },
+          "steps": [
+            "设置 role = editor、state = draft",
+            "将 name 改为模拟物品乙"
+          ],
+          "expected": "允许修改名称"
+        },
+        {
+          "title": "查看者不能修改草稿名称",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "role": "viewer",
+            "state": "draft"
+          },
+          "steps": [
+            "设置 role = viewer、state = draft",
+            "尝试修改 name"
+          ],
+          "expected": "名称只读"
+        },
+        {
+          "title": "编辑者不能修改归档名称",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "role": "editor",
+            "state": "archived"
+          },
+          "steps": [
+            "设置 role = editor、state = archived",
+            "尝试修改 name"
+          ],
+          "expected": "名称只读"
+        }
+      ],
+      "gaps": []
+    },
+    {
+      "id": "R-003",
+      "title": "重复名称行为未知",
+      "evidence": [
+        {
+          "source_ref": "L00017-L00017",
+          "quote": "名称 name 重复时的处理方式尚未定义，不能确定应该拒绝创建还是允许创建。"
+        }
+      ],
+      "scenarios": [
+        {
+          "title": "尝试创建重复名称",
+          "kind": "exception",
+          "preconditions": [
+            "已存在 name = 模拟物品甲 的记录"
+          ],
+          "data": {
+            "name": "模拟物品甲"
+          },
+          "steps": [
+            "设置 name = 模拟物品甲",
+            "点击创建"
+          ],
+          "expected": null
+        }
+      ],
+      "gaps": [
+        "重复名称是拒绝创建还是允许创建？"
+      ]
+    }
+  ]
+}

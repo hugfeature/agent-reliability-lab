@@ -51,7 +51,17 @@ python -m arl run examples/patent/casefile/complete.json --out runs/patent-draft
 python -m arl run examples/patent/casefile/gap.json --out runs/patent-gap
 ```
 
-生成 `disclosure.md`、材料索引、引文、候选和未执行的检索计划。资料未独立验证、未检索时维持待评审状态；不会自动宣称效果或可专利性。可直接查看 [已生成的模拟交底草稿](examples/patent/casefile/expected-disclosure.md)，详情见 [专利材料流程](docs/patent-workflow.md)。另见 [公开专利初步检索与对照](research/patent/2026-10-05/README.md)，明确区分真实公开文献与模拟候选。
+生成 `disclosure.md`、材料索引、引文、候选和检索计划。默认不执行检索；可显式导入已完成的检索记录：
+
+```bash
+python -m arl run examples/patent/casefile/complete.json \
+  --search-record research/patent/2026-10-05/search-record.json \
+  --out runs/patent-researched
+```
+
+新增特征对照、来源校验记录与深入核对清单；[导入契约和限制](docs/patent-research-import.md)。
+
+资料未独立验证、未检索时维持待评审状态；不会自动宣称效果或可专利性。可直接查看 [已生成的模拟交底草稿](examples/patent/casefile/expected-disclosure.md)，详情见 [专利材料流程](docs/patent-workflow.md)。另见 [公开专利初步检索与对照](research/patent/2026-10-05/README.md)，明确区分真实公开文献与模拟候选。
 
 ## 从 Markdown 开始
 

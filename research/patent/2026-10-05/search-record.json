@@ -62,7 +62,11 @@
       "summary": "按字段模式串接记录值、计算哈希并与已有记录比较，再执行重复处理规则。",
       "comparison_inference": "F3/F4 摘要计算和比对已有直接相近披露。",
       "limits_and_differences": "其模式包含默认及用户定义字段，比较已有数据库记录；模拟候选只描述本批次，未说明摘要字段。",
-      "legal_status": "NOT_VERIFIED"
+      "legal_status": "NOT_VERIFIED",
+      "fact_ids": [
+        "F3",
+        "F4"
+      ]
     },
     {
       "id": "D2",
@@ -76,7 +80,10 @@
       "summary": "导入时可按指定字段查重；支持人工合并、留待人工检查以及延迟实际处理。",
       "comparison_inference": "F5 人工确认、先记录后处理并非首次出现。",
       "limits_and_differences": "未据所读段落确认其具备本候选所称字段差异清单；本候选缺少清单算法。",
-      "legal_status": "NOT_VERIFIED"
+      "legal_status": "NOT_VERIFIED",
+      "fact_ids": [
+        "F5"
+      ]
     },
     {
       "id": "D3",
@@ -90,7 +97,10 @@
       "summary": "先规范化数据，使用局部敏感哈希生成重复候选对，再提取特征判断标签。",
       "comparison_inference": "F4 候选对生成已有相关披露。",
       "limits_and_differences": "采用近似匹配及特征判别；本候选未说明精确哈希还是近似哈希。",
-      "legal_status": "NOT_VERIFIED"
+      "legal_status": "NOT_VERIFIED",
+      "fact_ids": [
+        "F4"
+      ]
     },
     {
       "id": "D4",
@@ -104,7 +114,11 @@
       "summary": "用二维视觉指纹识别重复或近似文档，并高亮差异辅助人工查看。",
       "comparison_inference": "F5/F6 查重后呈现差异供人工复核的目标已有相关披露。",
       "limits_and_differences": "对象是文档图像和空间指纹，不能直接等同于结构化记录字段清单。",
-      "legal_status": "NOT_VERIFIED"
+      "legal_status": "NOT_VERIFIED",
+      "fact_ids": [
+        "F5",
+        "F6"
+      ]
     },
     {
       "id": "D5",
@@ -118,7 +132,10 @@
       "summary": "通过分组哈希与唯一标识组织文本审核，继承历史人工审核结果，按组展示并更新审核状态。",
       "comparison_inference": "F8 按摘要分组以减少人工重复审核已有相近披露。",
       "limits_and_differences": "包含自动继承、丢弃重复结果及整组更新；本候选仅提出人工复核且原始记录不变。",
-      "legal_status": "NOT_VERIFIED"
+      "legal_status": "NOT_VERIFIED",
+      "fact_ids": [
+        "F8"
+      ]
     }
   ],
   "failed_fetches": [
@@ -135,6 +152,29 @@
     "无拟申请日或优先权日，未作法律上的现有技术资格判定。",
     "未检索CNIPA/WIPO/Espacenet官方数据库，未核验法律状态或完整同族。",
     "只阅读列明段落和部分权利要求，没有完整权利要求对照或非专利文献检索。",
-    "独立检索记录未导入运行时；离线示例仍输出NOT_EXECUTED，不自动解除Strict门禁。"
+    "本记录可显式导入运行时，来源正文和分析仍待独立核验；不得自动解除Strict门禁。"
+  ],
+  "open_questions": [
+    {
+      "fact_ids": [
+        "F3",
+        "F4",
+        "F5"
+      ],
+      "question": "摘要使用整条记录还是选定字段？如何规范化、复核碰撞并生成字段差异清单？"
+    },
+    {
+      "fact_ids": [
+        "F2",
+        "F6"
+      ],
+      "question": "模拟汇总基线不能代表现有技术；需与已检索公开方案比较完整步骤组合。"
+    },
+    {
+      "fact_ids": [
+        "F7"
+      ],
+      "question": "尚无对照试验；需记录误报、遗漏、处理时间与人工复核时间。"
+    }
   ]
 }

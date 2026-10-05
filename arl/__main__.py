@@ -22,6 +22,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     runner = commands.add_parser("run", help="run a structured synthetic task")
     runner.add_argument("task", type=Path)
+    runner.add_argument("--search-record", type=Path, help="import a bounded public patent search record")
     add_execution_options(runner)
     prepare_cmd = commands.add_parser("prepare", help="package synthetic Markdown for an external agent")
     prepare_cmd.add_argument("source", type=Path)
@@ -47,6 +48,9 @@ def main():
         if args.command == "ingest":
             from .exchange import run_proposal
             result = run_proposal(args.request_dir, args.response, args.out, policy)
+        elif args.search_record is not None:
+            from .patent_research import run_with_search
+            result = run_with_search(args.task, args.search_record, args.out, policy)
         else:
             result = run(load_json(args.task), args.out, policy, base_dir=args.task.parent)
     except (OSError, ValueError) as error:

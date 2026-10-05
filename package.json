@@ -1,0 +1,7 @@
+{
+  "name": "agent-reliability-lab-browser",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Optional browser executor for synthetic UI reliability experiments",
+  "dependencies": { "playwright": "1.62.1" }
+}

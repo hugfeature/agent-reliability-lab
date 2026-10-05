@@ -19,7 +19,10 @@ def main():
               ("testcases/gap", "strict", "BLOCKED"),
               ("ui/pass", "direct", "NEEDS_REVIEW"),
               ("ui/failure", "direct", "BLOCKED"),
-              ("patent/materials", "direct", "DEGRADED")]
+              ("patent/materials", "direct", "DEGRADED"),
+              ("patent/casefile/complete", "direct", "DEGRADED"),
+              ("patent/casefile/gap", "direct", "DEGRADED"),
+              ("patent/casefile/complete", "strict", "BLOCKED")]
     with tempfile.TemporaryDirectory() as temp:
         for index, (fixture, policy, gate) in enumerate(matrix):
             out = Path(temp) / str(index)
@@ -49,7 +52,7 @@ def main():
             if result["gate"] != gate or len(cases) != 11 or not (out / "review.md").exists():
                 raise RuntimeError(f"Markdown {policy}: incorrect output")
             print(f"PASS Markdown handoff / {policy} -> {gate}, 11 cases")
-    print("Smoke matrix: 10/10 passed")
+    print("Offline smoke matrix: 13/13 passed (browser: run scripts/verify_ui.py separately)")
 
 
 if __name__ == "__main__":

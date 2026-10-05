@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from typing import Any, Callable
 
 
@@ -48,6 +49,9 @@ class State:
     policy: Policy
     artifacts: dict[str, Any] = field(default_factory=dict)
     findings: list[Finding] = field(default_factory=list)
+    documents: dict[str, str] = field(default_factory=dict)
+    output_dir: Path | None = None
+    base_dir: Path = field(default_factory=Path.cwd)
 
 
 Stage = tuple[str, Callable[[State], None]]

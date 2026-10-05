@@ -48,7 +48,7 @@ def main():
             from .exchange import run_proposal
             result = run_proposal(args.request_dir, args.response, args.out, policy)
         else:
-            result = run(load_json(args.task), args.out, policy)
+            result = run(load_json(args.task), args.out, policy, base_dir=args.task.parent)
     except (OSError, ValueError) as error:
         parser.exit(2, f"input/output error: {type(error).__name__}: {error}\n")
     print(json.dumps({"gate": result["gate"], "draft_status": result["draft_status"],

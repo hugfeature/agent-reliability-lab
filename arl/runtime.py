@@ -3,6 +3,7 @@
 import csv
 import hashlib
 import json
+import re
 import time
 import uuid
 from copy import deepcopy
@@ -19,11 +20,13 @@ def write_json(path, value):
 
 
 def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
-        stages=None):
+        stages=None, base_dir=None):
     """Never overwrite a previous run. Time limits are checked between stages."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
     state = State(task, policy)
+    state.output_dir = output.resolve()
+    state.base_dir = Path(base_dir or Path.cwd()).resolve()
     started = clock()
     metrics = {"steps": 0, "retries": 0, "llm_calls": 0, "tokens": 0}
     events = []
@@ -45,14 +48,14 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
     try:
         validate_envelope(task)
         event("Admission", Gate.PASS)
-        pipeline = stages if stages is not None else stages_for(task["domain"])
+        pipeline = stages if stages is not None else stages_for(task["domain"], task)
         for current, operation in pipeline:
             retries = 0
             while True:
                 budget()
                 metrics["steps"] += 1
                 event(current, Gate.PASS, phase="started", attempt=retries + 1)
-                checkpoint = (deepcopy(state.artifacts), deepcopy(state.findings))
+                checkpoint = (deepcopy(state.artifacts), deepcopy(state.findings), deepcopy(state.documents))
                 try:
                     operation(state)
                     if clock() - started >= policy.max_seconds:
@@ -62,7 +65,7 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
                 except TimeoutError:
                     # Retry only explicit transient failures, never arbitrary exceptions.
                     # Restore in-memory mutations; external effects need an idempotent adapter.
-                    state.artifacts, state.findings = checkpoint
+                    state.artifacts, state.findings, state.documents = checkpoint
                     if retries >= policy.max_retries:
                         raise InputError("transient retry budget exhausted") from None
                     retries += 1
@@ -98,6 +101,10 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
               "findings": [asdict(f) for f in state.findings], "metrics": metrics}
     for name, artifact in state.artifacts.items():
         write_json(output / f"{name}.json", artifact)
+    for name, document in state.documents.items():
+        if not re.fullmatch(r"[A-Za-z0-9_-]+\.md", name):
+            raise InputError("invalid report filename")
+        (output / name).write_text(document, encoding="utf-8")
     if "cases" in state.artifacts:
         with (output / "cases.csv").open("w", encoding="utf-8-sig", newline="") as stream:
             fields = ["id", "requirement_id", "title", "priority", "preconditions",
@@ -109,7 +116,7 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
                                  if isinstance(case[k], (dict, list)) else case[k] for k in fields})
     write_json(output / "result.json", result)
     (output / "review.md").write_text(review_markdown(result, state.artifacts), encoding="utf-8")
-    manifest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
-                for p in sorted(output.iterdir()) if p.is_file()}
+    manifest = {p.relative_to(output).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in sorted(output.rglob("*")) if p.is_file()}
     write_json(output / "manifest.json", {"algorithm": "sha256", "files": manifest})
     return result

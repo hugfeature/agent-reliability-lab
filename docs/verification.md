@@ -1,5 +1,13 @@
 # 首版验证记录
 
+## 0.3 UI 与专利领域增量
+
+2026-10-05，Python 3.12.14：本地 **78 项回归、13/13 离线命令行示例通过**。UI 新增计划校验、Fast/Reliable、固定子进程执行器、硬超时和截图/DOM/Trace 证据；专利新增材料引用核对、候选、未执行检索计划、交底草稿与独立材料保真校验。
+
+本地 Chromium 下载未成功，未把离线计划检查当作浏览器执行通过。新增独立 browser-verification CI，执行正常页面、缺陷 Fast、缺陷 Reliable 三个真实浏览器场景，并保存 browser-evidence。远端结果以当前提交的 Actions 为准。
+
+专利例子全部模拟，未做真实检索、效果试验或可专利性判断；模型调用仍未接入。测试用例继续保留共用链路的 Direct/Strict，策略边界见 policies.md。
+
 ## 0.2 文件交接增量
 
 2026-10-05，Python 3.12.14：`python scripts/verify.py` 验证 **56 项回归、10/10 命令行示例**。Markdown 请求经过固定参考响应导入，生成 11 条用例和可读 review.md；Direct 保留缺口，Strict 阻断。

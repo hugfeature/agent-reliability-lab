@@ -33,5 +33,10 @@ def validate(state):
     state.artifacts["review"] = {"status": "PENDING_HUMAN_REVIEW", "auto_approved": False}
 
 
-def stages():
+def stages(task=None):
+    backend = (task or {}).get("backend", "simulated")
+    require(backend in {"simulated", "browser"}, "unsupported UI backend")
+    if backend == "browser":
+        from .ui_browser import stages as browser_stages
+        return browser_stages()
     return [("Observation", observe), ("Assertions", validate)]

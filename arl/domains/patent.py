@@ -19,5 +19,8 @@ def brief(state):
     state.findings.append(Finding("UNVERIFIED_MATERIAL", "模拟材料需人工核实，未进行现有技术检索。"))
 
 
-def stages():
+def stages(task=None):
+    if "casefile" in (task or {}):
+        from .patent_casefile import stages as casefile_stages
+        return casefile_stages()
     return [("Collect", collect), ("Candidate Brief", brief)]

@@ -163,6 +163,17 @@ class LabTests(unittest.TestCase):
         pipeline.insert(5, ("Drop", drop))
         self.assertEqual(self.execute(stages=pipeline)["gate"], "BLOCKED")
 
+    def test_nested_case_mutation_does_not_mutate_validator_oracle(self):
+        pipeline = testcase_stages()
+        def corrupt(state):
+            state.artifacts["cases"][0]["data"]["quantity"] = 999
+            state.artifacts["cases"][0]["steps"].append("额外步骤")
+        pipeline.insert(5, ("Corrupt nested fields", corrupt))
+        self.assertEqual(self.execute(stages=pipeline)["gate"], "BLOCKED")
+        original = self.artifact("requirements.json")[0]["scenarios"][0]
+        self.assertEqual(original["data"]["quantity"], 3)
+        self.assertNotIn("额外步骤", original["steps"])
+
     def test_csv_no_blank_rows_and_field_values_preserved(self):
         self.execute()
         with (self.out / "cases.csv").open(encoding="utf-8-sig", newline="") as stream:

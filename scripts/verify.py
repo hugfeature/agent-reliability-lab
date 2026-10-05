@@ -33,7 +33,23 @@ def main():
             if evidence["gate"] != gate or evidence["release_ready"]:
                 raise RuntimeError(f"{fixture}: incorrect gate")
             print(f"PASS {fixture} / {policy} -> {gate}")
-    print("Smoke matrix: 8/8 passed")
+        request = Path(temp) / "request"
+        subprocess.run([sys.executable, "-m", "arl", "prepare", "examples/markdown/requirements.md",
+            "--task-id", "markdown-demo", "--synthetic", "--out", str(request)], cwd=ROOT, check=True)
+        for policy, gate in (("direct", "DEGRADED"), ("strict", "BLOCKED")):
+            out = Path(temp) / f"import-{policy}"
+            process = subprocess.run([sys.executable, "-m", "arl", "ingest", str(request),
+                "examples/markdown/response.json", "--out", str(out), "--policy", policy],
+                cwd=ROOT, capture_output=True, text=True)
+            expected_exit = 2 if gate == "BLOCKED" else 0
+            if process.returncode != expected_exit:
+                raise RuntimeError(f"Markdown {policy}: unexpected exit {process.returncode}")
+            result = json.loads((out / "result.json").read_text())
+            cases = json.loads((out / "cases.json").read_text())
+            if result["gate"] != gate or len(cases) != 11 or not (out / "review.md").exists():
+                raise RuntimeError(f"Markdown {policy}: incorrect output")
+            print(f"PASS Markdown handoff / {policy} -> {gate}, 11 cases")
+    print("Smoke matrix: 10/10 passed")
 
 
 if __name__ == "__main__":

@@ -2,6 +2,8 @@
 
 把泛化的工程方法落到一个可运行、可检查失败证据的最小实验仓库。第一版侧重需求到测试设计草稿；UI 与专利材料各提供一个模拟适配器，复用同一个 Harness。
 
+**0.2 新增：Markdown → Agent 文件交接 → 引用校验 → 可评审用例。** 可以把打包后的请求交给已有 Claude/Codex 会话，回填 JSON 后由同一个 Harness 校验。仓库不启动或连接外部 Agent，示例附有固定参考响应，可直接离线复现。
+
 **当前状态：离线模拟参考实现。** 无模型调用、无 API Key、无第三方 Python 依赖；不是完整的 PRD 智能解析器、浏览器智能体或专利撰写系统。示例与业务规则全部从零编造，仅展示方法，不包含公司文档、代码、流程、真实数据或专有规则。
 
 ## 立即运行
@@ -26,6 +28,17 @@ python scripts/verify.py
 
 `ui/failure` 预期退出码为 `2`。验证脚本会在临时目录运行全部示例，并检查 Gate 与退出码，不会留下冲突的运行目录。
 
+## 从 Markdown 开始
+
+```bash
+python -m arl prepare examples/markdown/requirements.md --task-id markdown-demo --synthetic --out runs/markdown-request
+python -m arl ingest runs/markdown-request examples/markdown/response.json --out runs/markdown-result
+```
+
+这两条命令使用仓库内固定参考响应，预期生成 11 条用例，Gate 为 `DEGRADED`，因为重复名称规则明确未定义。打开 `runs/markdown-result/review.md` 可直接评审，另有 `cases.csv` 和 JSON 证据；也可直接查看已生成的 [评审草稿示例](examples/markdown/expected-review.md)。
+
+接入自己的 Agent 会话时，把 `runs/markdown-request/prompt.md` 的完整内容交给 Agent，将它返回的纯 JSON 保存为 `response.json`，第二条命令改用该响应文件并指定新的输出目录。无需填写 API Key。章节范围用可重复的 `--section` 明确选择；上下文超预算会报错，不会静默截断。详见 [Agent 文件交接](docs/agent-handoff.md)。
+
 ## 已实现的最小闭环
 
 测试设计链路：`Scope → Context Pack → Requirement IR → Coverage Plan → Cases → Validator → Reviewer → Artifacts`。
@@ -33,12 +46,12 @@ python scripts/verify.py
 - Runtime：统一输入契约、阶段事件、步数/耗时/重试预算、失败产物、结果摘要与 SHA-256 清单。
 - Policy：Direct/Strict 共用链路。Direct 保留可评审草稿和缺口；Strict 在结构校验之外将未解决缺口阻断。
 - Domain：测试设计、模拟 UI 观察断言、模拟专利候选材料整理各自独立。
-- Context：按显式需求范围提取结构化模拟输入及来源；同一规则可关联多个章节。此处不包含自动检索、长文切分或长期记忆。
+- Context：结构化输入按需求 ID 选取；Markdown 按明确标题选段，保留原文块与行号；同一规则可关联多个章节。此处不包含自动依赖检索或长期记忆。
 - Reviewer：生成待人工核对的问题与清单。所有运行 `release_ready=false`。
 
 ## 输出与状态
 
-测试设计输出 `scope.json`、`context-pack.json`、`requirements.json`、`coverage-plan.json`、`cases.json`、`cases.csv`、`validation.json`、`review.json`。所有领域都输出 `events.jsonl`、`result.json`、`manifest.json`。失败时只输出已经生成的产物。
+测试设计输出 `scope.json`、`context-pack.json`、`requirements.json`、`coverage-plan.json`、`cases.json`、`cases.csv`、`validation.json`、`review.json`。所有领域都输出 `events.jsonl`、`result.json`、`review.md`、`manifest.json`。失败时只输出已经生成的产物。Agent 回填另有请求、引用、原文映射与导入审计。
 
 CSV 一行一个用例，字段和值写在 `data`，操作写在 `steps`，列表和对象采用 JSON 单元格；没有用例间空行。未知预期在 JSON 中为 `null`，在 CSV 中为空值。
 
@@ -56,6 +69,8 @@ CSV 一行一个用例，字段和值写在 `data`，操作写在 `steps`，列�
 | --- | --- |
 | `arl/contracts.py` | 输入、策略、Gate 和阶段契约 |
 | `arl/runtime.py` | 共享 Harness、事件、预算、产物导出 |
+| `arl/exchange.py` | Markdown 上下文打包、Agent 回填和引用校验 |
+| `arl/input.py` / `arl/report.py` | 有界输入、严格 JSON 和可读评审草稿 |
 | `arl/domains/` | 独立领域适配器 |
 | `examples/` | 从零构造的模拟输入 |
 | `tests/` | 失败模式与契约回归 |

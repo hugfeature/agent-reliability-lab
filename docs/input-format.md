@@ -29,3 +29,5 @@ UI 的 `observations` 为 locator 到模拟观察值的映射；`checks` 每项�
 专利的 `materials` 包含非空文本 `problem`、`baseline`、`mechanism`、`observed_effect`，见 [materials.json](../examples/patent/materials.json)。输出明确保持效果未经验证、可专利性未评估。
 
 输入来源声明不能识别商业秘密、专有规则或个人数据。进入本仓库前必须人工检查，具体见 [数据边界](data-boundary.md)。
+
+Markdown 输入使用 `prepare`，外部 Agent 响应使用 `ingest`；它们与本页的结构化 `run` 输入格式不同，见 [Agent 文件交接](agent-handoff.md)。

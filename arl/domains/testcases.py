@@ -74,7 +74,8 @@ def ir(state):
             require(isinstance(steps, list) and bool(steps)
                     and all(isinstance(x, str) and x.strip() for x in steps), "steps are required")
             expected = scenario.get("expected")
-            require(expected is None or isinstance(expected, str) and expected.strip(),
+            require("expected" in scenario and
+                    (expected is None or isinstance(expected, str) and expected.strip()),
                     "expected must be text or null for an unknown result")
             if expected is None:
                 state.findings.append(Finding("UNKNOWN_EXPECTED", f"{requirement['id']}: {scenario['title']}"))
@@ -94,13 +95,13 @@ def cases(state):
     for index, item in enumerate(state.artifacts["coverage-plan"], 1):
         requirement = requirements[item["requirement_id"]]
         scenario = requirement["scenarios"][item["scenario_index"]]
-        rows.append({"id": f"TC-{index:03d}", "requirement_id": requirement["id"],
+        rows.append(deepcopy({"id": f"TC-{index:03d}", "requirement_id": requirement["id"],
                      "title": scenario["title"], "priority": "P1",
                      "preconditions": scenario["preconditions"], "data": scenario["data"],
                      "steps": scenario["steps"], "expected": scenario["expected"],
                      "source_refs": item["source_refs"],
                      "status": "NEEDS_CLARIFICATION" if scenario["expected"] is None
-                     or requirement.get("gaps") or not item["source_refs"] else "DRAFT"})
+                     or requirement.get("gaps") or not item["source_refs"] else "DRAFT"}))
     state.artifacts["cases"] = rows
 
 

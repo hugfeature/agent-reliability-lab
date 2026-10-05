@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .contracts import Finding, Gate, InputError, Policy, State, validate_envelope
 from .domains import stages_for
+from .report import review_markdown
 
 
 def write_json(path, value):
@@ -88,11 +89,12 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
     metrics["gate_rejections"] = sum(e["decision"] == Gate.BLOCKED.value for e in events)
     draft = "NEEDS_CLARIFICATION" if state.findings else "DRAFT"
     result = {"schema_version": "1", "run_id": str(uuid.uuid4()),
-              "task_id": task.get("task_id") if isinstance(task, dict) else None,
-              "domain": task.get("domain") if isinstance(task, dict) else None,
+              "task_id": state.task.get("task_id") if isinstance(state.task, dict) else None,
+              "domain": state.task.get("domain") if isinstance(state.task, dict) else None,
               "policy": asdict(policy), "gate": gate.value,
               "draft_status": "BLOCKED" if gate == Gate.BLOCKED else draft,
-              "release_ready": False, "execution_mode": "offline_synthetic",
+              "release_ready": False,
+              "execution_mode": "proposal_validation" if "proposal-audit" in state.artifacts else "offline_synthetic",
               "findings": [asdict(f) for f in state.findings], "metrics": metrics}
     for name, artifact in state.artifacts.items():
         write_json(output / f"{name}.json", artifact)
@@ -106,6 +108,7 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
                 writer.writerow({k: json.dumps(case[k], ensure_ascii=False)
                                  if isinstance(case[k], (dict, list)) else case[k] for k in fields})
     write_json(output / "result.json", result)
+    (output / "review.md").write_text(review_markdown(result, state.artifacts), encoding="utf-8")
     manifest = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                 for p in sorted(output.iterdir()) if p.is_file()}
     write_json(output / "manifest.json", {"algorithm": "sha256", "files": manifest})

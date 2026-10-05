@@ -1,0 +1,1 @@
+applying a hash algorithm to the string to create a hash for the record

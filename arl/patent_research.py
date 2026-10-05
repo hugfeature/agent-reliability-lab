@@ -97,7 +97,7 @@ def research_artifacts(record):
                 "patentability": "NOT_ASSESSED", "scope": "submitter-supplied feature comparisons, not claim equivalence"}}
 
 
-def run_with_search(task_path, record_path, output, policy=Policy()):
+def run_with_search(task_path, record_path, output, policy=Policy(), *, evidence_path=None):
     # Hash and parse exactly the same bytes. candidate_path inside the record is never opened.
     with Path(task_path).open("rb") as stream:
         raw = stream.read(MAX_INPUT_BYTES + 1)
@@ -114,6 +114,18 @@ def run_with_search(task_path, record_path, output, policy=Policy()):
         record = load_json(record_path)
         validate_record(record, state.task, digest)
         expected.update(research_artifacts(record))
+        if evidence_path is not None:
+            from .patent_evidence import verify_bundle
+            expected.update(verify_bundle(evidence_path, record))
+            audit = expected['source-evidence']
+            for ident in audit['missing_document_ids']:
+                state.findings.append(Finding('SOURCE_SNAPSHOT_GAP', f'{ident}: 缺少正文快照。'))
+            for document in audit['documents']:
+                if document['uncited_fact_ids']:
+                    state.findings.append(Finding('FEATURE_CITATION_GAP',
+                        f"{document['document_id']}: 特征没有定位引文：{document['uncited_fact_ids']}"))
+            state.findings.append(Finding('SOURCE_AUTHENTICITY_PENDING',
+                '已核对引文与本地快照一致；快照来源真实性、上下文完整性和语义支持仍待人工核验。'))
         state.artifacts.update(deepcopy(expected))
         state.artifacts["search-plan"] = {"status": "EXECUTED_LIMITED",
             "queries": [q["query"] for q in record["queries"]],
@@ -149,6 +161,13 @@ def run_with_search(task_path, record_path, output, policy=Policy()):
                       f"文献披露（导入记载）：{plain(row['reported_disclosure'])}", "",
                       f"关系判断（待核验）：{plain(row['comparison_inference'])}", "",
                       f"差异与缺口：{plain(row['limits_and_differences'])}", ""]
+        if "source-evidence" in state.artifacts:
+            lines += ["## 本地引文核对", "", "引文匹配不等于来源真实，也不等于支持特征或法律结论。", ""]
+            for document in state.artifacts['source-evidence']['documents']:
+                lines += [f"### {plain(document['document_id'])} · {plain(document['scope'])}", ""]
+                for citation in document['citations']:
+                    lines += [f"行 {citation['line_start']}–{citation['line_end']} / 特征 {plain(citation['fact_ids'])}",
+                              "", plain(citation['quote']), ""]
         state.documents["prior-art-comparison.md"] = "\n".join(lines)
         actions = [{"id": f"R{i + 1}", "code": f.code, "question": f.message,
                     "status": "OPEN", "resolution_evidence": None} for i, f in enumerate(state.findings)]

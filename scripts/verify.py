@@ -65,7 +65,21 @@ def main():
             if result["gate"] != gate or audit["source_content_verified"] or result["release_ready"]:
                 raise RuntimeError(f"Patent search {policy}: incorrect verification claim")
             print(f"PASS patent search import / {policy} -> {gate}")
-    print("Offline smoke matrix: 15/15 passed (browser: run scripts/verify_ui.py separately)")
+        for policy, gate in (("direct", "DEGRADED"), ("strict", "BLOCKED")):
+            out = Path(temp) / f"patent-evidence-{policy}"
+            process = subprocess.run([sys.executable, "-m", "arl", "run",
+                "examples/patent/casefile/complete.json", "--search-record",
+                "research/patent/2026-10-05/search-record.json", "--source-evidence",
+                "research/patent/2026-10-05/evidence/bundle.json", "--out", str(out),
+                "--policy", policy], cwd=ROOT, capture_output=True, text=True)
+            if process.returncode != (2 if gate == "BLOCKED" else 0):
+                raise RuntimeError(f"Patent evidence {policy}: unexpected exit")
+            result = json.loads((out / "result.json").read_text())
+            evidence = json.loads((out / "source-evidence.json").read_text())
+            if result["gate"] != gate or evidence["source_authenticity_verified"]:
+                raise RuntimeError(f"Patent evidence {policy}: incorrect verification claim")
+            print(f"PASS patent source evidence / {policy} -> {gate}")
+    print("Offline smoke matrix: 17/17 passed (browser: run scripts/verify_ui.py separately)")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,96 @@
+{
+  "schema_version": "1",
+  "search_record_sha256": "2ab9f2c3aa29e08d53f48f1ac0a20530bee3080a4dfb87499c97ae70160d96dd",
+  "documents": [
+    {
+      "document_id": "D1",
+      "source_url": "https://patents.google.com/patent/US20170076342A1/en",
+      "scope": "excerpt",
+      "provenance": "manually_supplied",
+      "snapshot_path": "D1.txt",
+      "sha256": "92773e54b25c4385c58b9d3b855abefbc6fa65915744941733cc8f99c968b851",
+      "citations": [
+        {
+          "line_start": 1,
+          "line_end": 1,
+          "quote": "applying a hash algorithm to the string to create a hash for the record",
+          "fact_ids": [
+            "F3"
+          ]
+        }
+      ]
+    },
+    {
+      "document_id": "D2",
+      "source_url": "https://patents.google.com/patent/US20070283287A1/en",
+      "scope": "excerpt",
+      "provenance": "manually_supplied",
+      "snapshot_path": "D2.txt",
+      "sha256": "5db739ea2b6e5098498dcdb2f892d49f4c316946bfbc02b71c5e6ddfe3774b8f",
+      "citations": [
+        {
+          "line_start": 1,
+          "line_end": 1,
+          "quote": "the actual resolution is delayed until review has occurred",
+          "fact_ids": [
+            "F5"
+          ]
+        }
+      ]
+    },
+    {
+      "document_id": "D3",
+      "source_url": "https://patents.google.com/patent/US20190034475A1/en",
+      "scope": "excerpt",
+      "provenance": "manually_supplied",
+      "snapshot_path": "D3.txt",
+      "sha256": "4d06e5a9ed4cc2bd7fe2606f0b2bfe8e87570f9207e18b2a44d715c9297f5ff8",
+      "citations": [
+        {
+          "line_start": 1,
+          "line_end": 1,
+          "quote": "one or more duplicate candidate pairs by applying a locality sensitive hashing function",
+          "fact_ids": [
+            "F4"
+          ]
+        }
+      ]
+    },
+    {
+      "document_id": "D4",
+      "source_url": "https://patents.google.com/patent/US20120093421A1/en",
+      "scope": "excerpt",
+      "provenance": "manually_supplied",
+      "snapshot_path": "D4.txt",
+      "sha256": "139a8a8c6a41f2e685d1d0148014dec4ee6f4555727dfabaabf7fc71d4c71946",
+      "citations": [
+        {
+          "line_start": 1,
+          "line_end": 1,
+          "quote": "the purpose of the highlighting is to draw attention to the difference",
+          "fact_ids": [
+            "F5"
+          ]
+        }
+      ]
+    },
+    {
+      "document_id": "D5",
+      "source_url": "https://patents.google.com/patent/CN120910036A/zh",
+      "scope": "excerpt",
+      "provenance": "manually_supplied",
+      "snapshot_path": "D5.txt",
+      "sha256": "eae312c2b2e7b8ac4063a09eec1843ba6a947d68ba76740e64d3c92ba1fe227b",
+      "citations": [
+        {
+          "line_start": 1,
+          "line_end": 1,
+          "quote": "按分组哈希对待审核数据进行去重展示",
+          "fact_ids": [
+            "F8"
+          ]
+        }
+      ]
+    }
+  ]
+}

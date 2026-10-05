@@ -50,3 +50,20 @@ python -m arl run examples/patent/casefile/complete.json \
 4. **再决定保护重点。** 使用前述机制、对照及实验结果由材料提供者判断是否存在具体差异；当前不把增加AI、换应用场景或保留人工确认直接写成创新点。
 
 这轮完成的是检索接入和可追溯的深入评审入口，未代替材料提供者做发明决策，也未执行真实效果实验。
+
+## 正文摘录与引文核对
+
+```bash
+python -m arl run examples/patent/casefile/complete.json \
+  --search-record research/patent/2026-10-05/search-record.json \
+  --source-evidence research/patent/2026-10-05/evidence/bundle.json \
+  --out runs/patent-evidence
+```
+
+`--source-evidence` 必须与 `--search-record` 一起使用。证据包的search_record_sha256绑定检索记录的规范JSON（UTF-8、键排序、无多余空白）；修改记录内容使原包失效。每篇文献记录document_id/source_url、scope（excerpt或full_text）、provenance=manually_supplied、snapshot_path、sha256，以及带line_start/line_end/quote/fact_ids的citations。
+
+快照路径必须在证据包目录内，绝对路径、越界路径及越界符号链接均拒绝。单份限1MiB、全部限4MiB；先检查原始字节哈希，再去BOM并统一换行，按从1开始的闭区间行号检查逐字引文。fact_ids必须属于检索记录中该文献的映射。引文、URL、哈希或版本不一致均阻断；缺文献快照和未附引文的特征明确列为缺口。
+
+新增 `source-evidence.json` 保存逐篇核对结果，`source-snapshots.json` 保存规范文本和原始字节摘要；二者都纳入manifest和阶段独立保真校验。对照Markdown显示引文及快照行号。成功状态为LOCAL_QUOTE_MATCHED，source_authenticity_verified和semantic_support_verified始终为false。手工保存的文本可以被伪造，哈希只能证明后续一致性，不能证明网页真实性。
+
+[公开短摘录包](../research/patent/2026-10-05/evidence/README.md)用于演示机械核对；不是全文或完整特征证据。D1/F4及D4/F6未附定位引文，运行结果保留这两个缺口。Direct降级、Strict阻断，不会把短引文匹配升格为完整披露判定。

@@ -23,6 +23,7 @@ def main():
     runner = commands.add_parser("run", help="run a structured synthetic task")
     runner.add_argument("task", type=Path)
     runner.add_argument("--search-record", type=Path, help="import a bounded public patent search record")
+    runner.add_argument("--source-evidence", type=Path, help="verify quotes against local patent snapshots")
     add_execution_options(runner)
     prepare_cmd = commands.add_parser("prepare", help="package synthetic Markdown for an external agent")
     prepare_cmd.add_argument("source", type=Path)
@@ -44,13 +45,15 @@ def main():
             print(json.dumps({"request_id": request["request_id"], "output": str(args.out),
                               "context_chars": request["context_chars"]}, ensure_ascii=False))
             return 0
+        if args.command == "run" and args.source_evidence is not None and args.search_record is None:
+            parser.error("--source-evidence requires --search-record")
         policy = Policy(args.policy, args.max_steps, args.max_seconds, args.max_retries)
         if args.command == "ingest":
             from .exchange import run_proposal
             result = run_proposal(args.request_dir, args.response, args.out, policy)
         elif args.search_record is not None:
             from .patent_research import run_with_search
-            result = run_with_search(args.task, args.search_record, args.out, policy)
+            result = run_with_search(args.task, args.search_record, args.out, policy, evidence_path=args.source_evidence)
         else:
             result = run(load_json(args.task), args.out, policy, base_dir=args.task.parent)
     except (OSError, ValueError) as error:

@@ -59,7 +59,7 @@ python -m arl run examples/patent/casefile/complete.json \
   --out runs/patent-researched
 ```
 
-新增特征对照、来源校验记录与深入核对清单；[导入契约和限制](docs/patent-research-import.md)。
+可再传 `--source-evidence research/patent/2026-10-05/evidence/bundle.json` 核对短摘录引文。新增特征对照、来源校验记录与深入核对清单；[导入契约和限制](docs/patent-research-import.md)。
 
 资料未独立验证、未检索时维持待评审状态；不会自动宣称效果或可专利性。可直接查看 [已生成的模拟交底草稿](examples/patent/casefile/expected-disclosure.md)，详情见 [专利材料流程](docs/patent-workflow.md)。另见 [公开专利初步检索与对照](research/patent/2026-10-05/README.md)，明确区分真实公开文献与模拟候选。
 

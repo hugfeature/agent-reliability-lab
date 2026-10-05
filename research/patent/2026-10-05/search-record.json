@@ -1,0 +1,140 @@
+{
+  "schema_version": "1",
+  "record_type": "manual_public_patent_search",
+  "searched_on": "2026-10-05",
+  "timezone": "Asia/Shanghai",
+  "candidate_path": "examples/patent/casefile/complete.json",
+  "candidate_sha256": "92c78afd947e97745b697ccfcb536e6af3e83d32a635dc561cee25bd2f97e2c4",
+  "candidate_origin": "synthetic",
+  "evidence_origin": "public_patent_publications",
+  "status": "EXECUTED_LIMITED",
+  "search_method": "Web search discovery; Google Patents publication text and selected claims inspected",
+  "queries": [
+    {
+      "engine": "system1",
+      "query": "site:patents.google.com duplicate records hash comparison user review differences",
+      "outcome": "LOW_RELEVANCE",
+      "total_hits": null
+    },
+    {
+      "engine": "system1",
+      "query": "site:patents.google.com 重复 数据 记录 哈希 人工 审核",
+      "outcome": "LOW_RELEVANCE",
+      "total_hits": null
+    },
+    {
+      "engine": "system2",
+      "query": "site:patents.google.com/patent \"duplicate records\" \"review\"",
+      "outcome": "RELEVANT_RESULTS",
+      "total_hits": null
+    },
+    {
+      "engine": "system2",
+      "query": "site:patents.google.com/patent \"duplicate\" \"hash\" \"records\"",
+      "outcome": "RELEVANT_RESULTS",
+      "total_hits": null
+    },
+    {
+      "engine": "system2",
+      "query": "site:patents.google.com/patent/ CN 重复记录 哈希 人工",
+      "outcome": "RELEVANT_RESULTS",
+      "total_hits": null
+    },
+    {
+      "engine": "system2",
+      "query": "site:patents.google.com/patent/ \"duplicate\" \"differences\" \"highlighted\" records",
+      "outcome": "RELEVANT_RESULTS",
+      "total_hits": null
+    }
+  ],
+  "selected_document_count": 5,
+  "result_count_meaning": "Selected publications inspected, not database total or exhaustive family count",
+  "results": [
+    {
+      "id": "D1",
+      "publication_number": "US20170076342A1",
+      "title": "Duplicate check based on generated hash value",
+      "publication_date": "2017-03-16",
+      "jurisdiction": "US",
+      "url": "https://patents.google.com/patent/US20170076342A1/en",
+      "accessed_on": "2026-10-05",
+      "evidence_locator": "权利要求1；说明书重复检查机制",
+      "summary": "按字段模式串接记录值、计算哈希并与已有记录比较，再执行重复处理规则。",
+      "comparison_inference": "F3/F4 摘要计算和比对已有直接相近披露。",
+      "limits_and_differences": "其模式包含默认及用户定义字段，比较已有数据库记录；模拟候选只描述本批次，未说明摘要字段。",
+      "legal_status": "NOT_VERIFIED"
+    },
+    {
+      "id": "D2",
+      "publication_number": "US20070283287A1",
+      "title": "Customer relationship management system and method",
+      "publication_date": "2007-12-06",
+      "jurisdiction": "US",
+      "url": "https://patents.google.com/patent/US20070283287A1/en",
+      "accessed_on": "2026-10-05",
+      "evidence_locator": "说明书 FIG. 5 重复检查，步骤174–180及紧随的处理段落",
+      "summary": "导入时可按指定字段查重；支持人工合并、留待人工检查以及延迟实际处理。",
+      "comparison_inference": "F5 人工确认、先记录后处理并非首次出现。",
+      "limits_and_differences": "未据所读段落确认其具备本候选所称字段差异清单；本候选缺少清单算法。",
+      "legal_status": "NOT_VERIFIED"
+    },
+    {
+      "id": "D3",
+      "publication_number": "US20190034475A1",
+      "title": "System and method for detecting duplicate data records",
+      "publication_date": "2019-01-31",
+      "jurisdiction": "US",
+      "url": "https://patents.google.com/patent/US20190034475A1/en",
+      "accessed_on": "2026-10-05",
+      "evidence_locator": "权利要求1",
+      "summary": "先规范化数据，使用局部敏感哈希生成重复候选对，再提取特征判断标签。",
+      "comparison_inference": "F4 候选对生成已有相关披露。",
+      "limits_and_differences": "采用近似匹配及特征判别；本候选未说明精确哈希还是近似哈希。",
+      "legal_status": "NOT_VERIFIED"
+    },
+    {
+      "id": "D4",
+      "publication_number": "US20120093421A1",
+      "title": "Detection of duplicate document content using two-dimensional visual fingerprinting",
+      "publication_date": "2012-04-19",
+      "jurisdiction": "US",
+      "url": "https://patents.google.com/patent/US20120093421A1/en",
+      "accessed_on": "2026-10-05",
+      "evidence_locator": "说明书 FIGS. 1–2、7–8；差异高亮段落",
+      "summary": "用二维视觉指纹识别重复或近似文档，并高亮差异辅助人工查看。",
+      "comparison_inference": "F5/F6 查重后呈现差异供人工复核的目标已有相关披露。",
+      "limits_and_differences": "对象是文档图像和空间指纹，不能直接等同于结构化记录字段清单。",
+      "legal_status": "NOT_VERIFIED"
+    },
+    {
+      "id": "D5",
+      "publication_number": "CN120910036A",
+      "title": "一种用于提升文本内容人工审核效率的方法",
+      "publication_date": "2025-11-07",
+      "jurisdiction": "CN",
+      "url": "https://patents.google.com/patent/CN120910036A/zh",
+      "accessed_on": "2026-10-05",
+      "evidence_locator": "权利要求1，步骤S1–S8",
+      "summary": "通过分组哈希与唯一标识组织文本审核，继承历史人工审核结果，按组展示并更新审核状态。",
+      "comparison_inference": "F8 按摘要分组以减少人工重复审核已有相近披露。",
+      "limits_and_differences": "包含自动继承、丢弃重复结果及整组更新；本候选仅提出人工复核且原始记录不变。",
+      "legal_status": "NOT_VERIFIED"
+    }
+  ],
+  "failed_fetches": [
+    {
+      "url": "https://patents.google.com/patent/CN115516441B/zh",
+      "error": "Internal Error",
+      "used_as_evidence": false
+    }
+  ],
+  "novelty": "NOT_DETERMINED",
+  "patentability": "NOT_ASSESSED",
+  "release_ready": false,
+  "limitations": [
+    "无拟申请日或优先权日，未作法律上的现有技术资格判定。",
+    "未检索CNIPA/WIPO/Espacenet官方数据库，未核验法律状态或完整同族。",
+    "只阅读列明段落和部分权利要求，没有完整权利要求对照或非专利文献检索。",
+    "独立检索记录未导入运行时；离线示例仍输出NOT_EXECUTED，不自动解除Strict门禁。"
+  ]
+}

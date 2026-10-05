@@ -1,0 +1,70 @@
+{
+  "schema_version": "1",
+  "task_id": "demo-cross-section",
+  "domain": "testcases",
+  "data_origin": "synthetic",
+  "scope": [
+    "R-002"
+  ],
+  "sources": {
+    "demo-spec#state": "模拟状态规则：仅草稿可以修改名称；归档后只读。",
+    "demo-spec#permission": "模拟权限规则：仅编辑者可以修改名称；查看者只读。"
+  },
+  "requirements": [
+    {
+      "id": "R-002",
+      "title": "状态与权限共同限制名称修改",
+      "source_refs": [
+        "demo-spec#state",
+        "demo-spec#permission"
+      ],
+      "scenarios": [
+        {
+          "title": "编辑者修改草稿名称",
+          "kind": "normal",
+          "preconditions": [],
+          "data": {
+            "role": "editor",
+            "state": "draft",
+            "name": "模拟物品乙"
+          },
+          "steps": [
+            "设置 role = editor、state = draft",
+            "设置 name = 模拟物品乙",
+            "点击保存"
+          ],
+          "expected": "名称更新成功"
+        },
+        {
+          "title": "查看者不能修改草稿",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "role": "viewer",
+            "state": "draft"
+          },
+          "steps": [
+            "设置 role = viewer、state = draft",
+            "尝试修改名称"
+          ],
+          "expected": "名称只读"
+        },
+        {
+          "title": "编辑者不能修改归档记录",
+          "kind": "exception",
+          "preconditions": [],
+          "data": {
+            "role": "editor",
+            "state": "archived"
+          },
+          "steps": [
+            "设置 role = editor、state = archived",
+            "尝试修改名称"
+          ],
+          "expected": "名称只读"
+        }
+      ],
+      "gaps": []
+    }
+  ]
+}

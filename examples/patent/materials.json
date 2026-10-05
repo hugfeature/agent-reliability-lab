@@ -1,0 +1,12 @@
+{
+  "schema_version": "1",
+  "task_id": "demo-materials",
+  "domain": "patent",
+  "data_origin": "synthetic",
+  "materials": {
+    "problem": "模拟任务重复执行时难以比较失败位置。",
+    "baseline": "模拟基线仅保存最终结果。",
+    "mechanism": "按执行阶段保存事件并关联结构化产物。",
+    "observed_effect": "模拟材料声称可对照失败阶段；尚无独立实验结果。"
+  }
+}

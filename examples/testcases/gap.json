@@ -1,0 +1,41 @@
+{
+  "schema_version": "1",
+  "task_id": "demo-realistic-gap",
+  "domain": "testcases",
+  "data_origin": "synthetic",
+  "scope": [
+    "R-003"
+  ],
+  "sources": {
+    "demo-spec#duplicate": "模拟规则：可以创建物品；重复名称时应采取何种行为尚未定义。"
+  },
+  "requirements": [
+    {
+      "id": "R-003",
+      "title": "重复名称处理未定义",
+      "source_refs": [
+        "demo-spec#duplicate"
+      ],
+      "scenarios": [
+        {
+          "title": "创建重复名称",
+          "kind": "exception",
+          "preconditions": [
+            "已存在 name = 模拟物品甲 的记录"
+          ],
+          "data": {
+            "name": "模拟物品甲"
+          },
+          "steps": [
+            "设置 name = 模拟物品甲",
+            "点击创建"
+          ],
+          "expected": null
+        }
+      ],
+      "gaps": [
+        "重复名称时是拒绝创建还是允许并提示？"
+      ]
+    }
+  ]
+}

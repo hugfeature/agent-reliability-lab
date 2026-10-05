@@ -4,7 +4,15 @@
 
 2026-10-05，Python 3.12.14：本地 **78 项回归、13/13 离线命令行示例通过**。UI 新增计划校验、Fast/Reliable、固定子进程执行器、硬超时和截图/DOM/Trace 证据；专利新增材料引用核对、候选、未执行检索计划、交底草稿与独立材料保真校验。
 
-本地 Chromium 下载未成功，未把离线计划检查当作浏览器执行通过。新增独立 browser-verification CI，执行正常页面、缺陷 Fast、缺陷 Reliable 三个真实浏览器场景，并保存 browser-evidence。远端结果以当前提交的 Actions 为准。
+本地 Chromium 下载未成功，因此真实浏览器验证在 GitHub Actions 执行。代码提交 `3b2ccec` 的 [CI 运行](https://github.com/hugfeature/agent-reliability-lab/actions/runs/37282000927) 中，Python 3.11/3.12 回归与独立 browser-verification 均通过，真实浏览器矩阵 3/3 通过：
+
+| 页面与策略 | 通过 | 失败 | 未执行 | Gate |
+| --- | --- | --- | --- | --- |
+| 正常页面 / Reliable | 2 | 0 | 0 | NEEDS_REVIEW |
+| 上限缺陷 / Fast | 1 | 1 | 0 | BLOCKED |
+| 上限缺陷 / Reliable | 0 | 1 | 1 | BLOCKED |
+
+已下载 browser-evidence 核验三组 manifest，全部匹配；已查看失败截图和操作记录，确认输入 quantity=6 后页面错误显示“保存成功”，断言与预期“数量必须为1到5的整数”不一致。该证据来源于浏览器实际操作，不是预先写入观察值。CI artifact 保留7天，过期可用同一脚本重建。
 
 专利例子全部模拟，未做真实检索、效果试验或可专利性判断；模型调用仍未接入。测试用例继续保留共用链路的 Direct/Strict，策略边界见 policies.md。
 

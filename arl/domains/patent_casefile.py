@@ -121,7 +121,7 @@ def validator(state):
 def reviewer(state):
     document = state.artifacts["disclosure"]
     lines = [f"# {plain(document['title'])}", "", "工程交底草稿 · 仅含模拟材料", "",
-        "材料记载、假设和未知分别标注；尚未完成独立技术验证和公开检索。", ""]
+        "材料记载、假设和未知分别标注；尚未完成独立技术验证。检索状态见下文。", ""]
     status_labels = {"reported": "材料记载，未独立验证", "hypothesis": "假设，待验证", "unknown": "未知，待澄清"}
     for section in document["sections"]:
         lines += [f"## {section['title']}", ""]
@@ -134,7 +134,10 @@ def reviewer(state):
                 lines += [f"输入：{plain(fact['inputs'])}", "", f"输出：{plain(fact['outputs'])}", ""]
             for citation in fact["evidence"]:
                 lines += [f"来源 {plain(citation['source_ref'])}：{plain(citation['quote'])}", ""]
-    lines += ["## 检索计划（未执行）", ""]
+    imported = state.artifacts["search-plan"]["status"] == "EXECUTED_LIMITED"
+    lines += ["## 公开检索（已导入有限记录，待核验）" if imported else "## 检索计划（未执行）", ""]
+    if imported:
+        lines += ["已导入的公开文献与模拟材料分开保存。详见 prior-art-comparison.md；来源正文与分析尚未独立核验。", ""]
     lines += [f"- {plain(q)}" for q in state.artifacts["search-plan"]["queries"]] or ["待补充检索关键词。"]
     lines += ["", "## 人工评审与待补材料", ""]
     lines += [f"- {plain(f.message)}" for f in state.findings]

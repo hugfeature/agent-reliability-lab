@@ -42,7 +42,7 @@ python -m arl run examples/patent/casefile/complete.json --out runs/patent-stric
 
 ## 尚未执行的工作必须显式保留
 
-检索计划的 status 固定 NOT_EXECUTED，结果列表为空，result_count 为 null。检索式只组合显式输入的关键词，没有文献数、相似专利或检索结论。需要后续真实检索与人工比较才能填写。
+未传入检索记录时，检索计划的 status 为 NOT_EXECUTED，结果列表为空，result_count 为 null。检索式只组合显式输入的关键词，没有文献数、相似专利或检索结论。需要后续真实检索与人工比较才能填写。
 
 本版所有候选的 novelty/patentability 均为 NOT_ASSESSED。输入材料中的效果只按“材料记载”“假设”“未知”呈现，不自动推导量化收益。差异段是供讨论的技术重点，不是已确认的法律保护范围；输出是工程交底草稿，不是正式申请文件。
 
@@ -50,4 +50,4 @@ python -m arl run examples/patent/casefile/complete.json --out runs/patent-stric
 
 ## 已完成的外部检索示例
 
-2026-10-05已针对模拟候选执行一轮[公开专利初步检索](../research/patent/2026-10-05/README.md)，保存5件选读文献及逐特征比较。此记录独立于离线运行时，含真实公开文献元数据，不是模拟检索结果。当前未实现自动检索适配器或检索记录导入，运行时的NOT_EXECUTED和待评审门禁保持其原有含义。
+2026-10-05已针对模拟候选执行一轮[公开专利初步检索](../research/patent/2026-10-05/README.md)，保存5件选读文献及逐特征比较。此记录含真实公开文献元数据，不是模拟检索结果。现在可通过 `--search-record` 显式导入；自动联网检索尚未实现。详见[检索记录导入与深入评审](patent-research-import.md)。

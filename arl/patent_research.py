@@ -11,7 +11,6 @@ from .contracts import Finding, Policy, require
 from .domains import patent_casefile
 from .input import MAX_INPUT_BYTES, load_json, parse_json
 from .report import plain
-from .runtime import run
 
 
 def nonempty(value):
@@ -181,4 +180,5 @@ def run_with_search(task_path, record_path, output, policy=Policy(), *, evidence
         operation = {"Search Plan": import_search, "Disclosure Validator": validate,
                      "Human Review": review}.get(name, operation)
         pipeline.append((name, operation))
+    from .runtime import run
     return run(task, output, policy, stages=pipeline, base_dir=Path(task_path).parent)

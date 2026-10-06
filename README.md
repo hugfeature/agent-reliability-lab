@@ -124,3 +124,7 @@ CSV 一行一个用例，字段和值写在 `data`，操作写在 `steps`，列�
 | `.github/workflows/verify.yml` | Python 3.11/3.12 自动验证配置 |
 
 阅读 [执行契约与边界](docs/execution-contract.md)、[模拟输入约定](docs/input-format.md)、[数据边界](docs/data-boundary.md) 和 [首版验证记录](docs/verification.md)。
+
+## DeepSeek Harness 专利插件
+
+首版[本地插件](plugins/dsh-patent/README.md)已提供：宿主注册arl_patent_review，调用纯Python领域能力；不嵌套原Harness调度循环。支持材料草稿与检索记录JSON输入，尚未接入证据文件包或真实模型实验。

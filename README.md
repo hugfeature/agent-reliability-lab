@@ -127,6 +127,10 @@ CSV 一行一个用例，字段和值写在 `data`，操作写在 `steps`，列�
 
 ## DeepSeek Harness 专利插件
 
-首版[本地插件](plugins/dsh-patent/README.md)已提供：宿主注册arl_patent_review，调用纯Python领域能力；不嵌套原Harness调度循环。支持材料草稿与检索记录JSON输入，尚未接入证据文件包或真实模型实验。
+[本地插件](plugins/dsh-patent/README.md)已注册review、search_prepare、fetch_publication和search_import四个工具，复用Python领域能力，不嵌套原Harness调度循环。支持材料、检索记录与内联来源快照；完整真实模型端到端尚待验证。
 
 专利插件已增加CNIPA优先的宿主检索接入、公开镜像正文读取、内联快照及逐特征引文表；见[检索适配说明](docs/patent-search-adapters.md)。重放并导出Word：`python scripts/demo_patent_search.py --out out/patent-search`。
+
+## 下一步计划
+
+[项目计划与完成标准](docs/roadmap.md)持续记录状态、优先级和阻塞。当前优先：用一个独立模拟案例跑完整DeepSeek宿主调用、保存产物并导出Word；再推进中国专利实际检索与检索质量评估。每批完成后同步更新计划，并在交付说明中给出下一步。

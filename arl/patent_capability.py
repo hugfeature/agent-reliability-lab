@@ -1,4 +1,4 @@
-"""Pure patent domain capability for an external host; no Harness runner or IO."""
+"""Fixed domain dispatch for an external host; review itself performs no IO."""
 
 import hashlib
 import json
@@ -11,7 +11,7 @@ from .input import MAX_INPUT_BYTES, parse_json
 from .report import plain
 
 
-def evaluate(task_json, policy='direct', search_json=None):
+def evaluate(task_json, policy='direct', search_json=None, sources_json=None):
     require(isinstance(task_json, str), 'task_json must be a string')
     require(policy in {'direct', 'strict'}, 'unsupported domain policy')
     task = parse_json(task_json)
@@ -39,6 +39,24 @@ def evaluate(task_json, policy='direct', search_json=None):
                 state.findings.append(Finding('FEATURE_COMPARISON_GAP', f"{fact['id']}: 尚无文献特征对照。"))
         for question in record.get('open_questions', []):
             state.findings.append(Finding('RESEARCH_QUESTION', question['question']))
+    if sources_json is not None:
+        require(search_json is not None, 'source packet requires a search record')
+        from .patent_sources import verify_sources, render_chart
+        verified = verify_sources(parse_json(sources_json), record, task)
+        state.artifacts.update(verified)
+        state.documents['feature-chart.md'] = render_chart(verified['feature-chart'])
+        state.findings.append(Finding('SOURCE_AUTHENTICITY_PENDING',
+            '引文已从宿主提供的快照提取；来源真实性、完整性和语义支持仍待核验。'))
+        for ident in verified['source-evidence']['missing_document_ids']:
+            state.findings.append(Finding('SOURCE_SNAPSHOT_GAP', f'{ident}: 缺少正文快照。'))
+        for document in verified['source-evidence']['documents']:
+            if document['uncited_fact_ids']:
+                state.findings.append(Finding('SOURCE_FEATURE_CITATION_GAP',
+                    f"{document['document_id']}: 尚无引文的特征：{document['uncited_fact_ids']}"))
+        for row in verified['feature-chart']['rows']:
+            if row['status'] == 'EVIDENCE_GAP':
+                state.findings.append(Finding('FEATURE_CITATION_GAP',
+                    f"{row['fact_id']}/{row['document_id']}: 缺少定位引文。"))
     domain.disclosure(state)
     domain.validator(state)
     domain.reviewer(state)
@@ -64,14 +82,39 @@ def main():
     try:
         require(len(raw) <= MAX_INPUT_BYTES, 'request exceeds byte budget')
         request = parse_json(raw.decode('utf-8'))
-        require(isinstance(request, dict) and set(request) <= {'task_json', 'policy', 'search_json'}, 'invalid request')
-        result = evaluate(request.get('task_json'), request.get('policy', 'direct'), request.get('search_json'))
+        require(isinstance(request, dict), 'invalid request')
+        operation = request.get('operation', 'review')
+        if operation == 'review':
+            require(set(request) <= {'operation', 'task_json', 'policy', 'search_json', 'sources_json'}, 'invalid review')
+            result = evaluate(request.get('task_json'), request.get('policy', 'direct'),
+                              request.get('search_json'), request.get('sources_json'))
+        elif operation == 'search_prepare':
+            require(set(request) <= {'operation', 'task_json', 'queries'}, 'invalid search request')
+            from .patent_search import prepare
+            result = prepare(request.get('task_json'), request.get('queries'))
+        elif operation == 'search_import':
+            require(set(request) <= {'operation', 'task_json', 'observations_json', 'policy'}, 'invalid import request')
+            from .patent_search import import_observations
+            result = import_observations(request.get('task_json'), request.get('observations_json'),
+                                         request.get('policy', 'direct'))
+        elif operation == 'fetch_publication':
+            require(set(request) <= {'operation', 'publication_number', 'language'}, 'invalid fetch request')
+            from .patent_search import fetch_publication
+            result = fetch_publication(request.get('publication_number'), request.get('language', 'zh'))
+        else:
+            require(False, 'unsupported operation')
     except (InputError, UnicodeError, TypeError, ValueError):
         result = {'schema_version': '1', 'gate': 'BLOCKED', 'release_ready': False,
                   'findings': [{'code': 'INVALID_DOMAIN_INPUT', 'message': 'Invalid patent input or research binding.', 'blocking': True}],
                   'artifacts': {}, 'documents': {}, 'execution_owner': 'host',
                   'domain_policy': 'invalid'}
-    sys.stdout.write(json.dumps(result, ensure_ascii=False) + '\n')
+    output = json.dumps(result, ensure_ascii=False) + '\n'
+    if len(output.encode('utf-8')) > 8 * 1024 * 1024:
+        output = json.dumps({'schema_version': '1', 'gate': 'BLOCKED', 'release_ready': False,
+            'findings': [{'code': 'OUTPUT_BUDGET_EXCEEDED', 'message': 'Reduce snapshots or citation selections.',
+                          'blocking': True}], 'artifacts': {}, 'documents': {},
+            'execution_owner': 'host', 'domain_policy': 'invalid'}) + '\n'
+    sys.stdout.write(output)
 
 
 if __name__ == '__main__':

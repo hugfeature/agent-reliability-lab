@@ -5,7 +5,6 @@ import re
 from copy import deepcopy
 from datetime import date
 from pathlib import Path
-from urllib.parse import urlsplit
 
 from .contracts import Finding, Policy, require
 from .domains import patent_casefile
@@ -61,10 +60,8 @@ def validate_record(record, task, digest):
         publications.add(row["publication_number"])
         require(re.fullmatch(r"[A-Z]{2}\d+[A-Z]\d?", row["publication_number"]), "invalid publication number")
         require(row.get("jurisdiction") == row["publication_number"][:2], "jurisdiction mismatch")
-        url = urlsplit(row["url"])
-        require(url.scheme == "https" and url.netloc == "patents.google.com" and
-                url.path in {f"/patent/{row['publication_number']}/en", f"/patent/{row['publication_number']}/zh"}
-                and not url.query and not url.fragment, "publication URL does not match identifier")
+        from .patent_sources import source_provider
+        source_provider(row['url'], row['publication_number'])
         require(iso_date(row.get("publication_date")) <= iso_date(row.get("accessed_on")) <= searched,
                 "publication/access/search date order invalid")
         require(row.get("legal_status") == "NOT_VERIFIED", "legal status must remain unverified")

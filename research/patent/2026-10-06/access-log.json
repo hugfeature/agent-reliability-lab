@@ -1,0 +1,22 @@
+{
+  "checked_on": "2026-10-06",
+  "official_query_completed": false,
+  "official_entry": "http://epub.cnipa.gov.cn/",
+  "official_fetch": "TIMEOUT",
+  "cloud_browser": "NAVIGATION_PROTOCOL_TIMEOUT",
+  "direct_mirror_reader": {
+    "publication_number": "CN103970722A",
+    "status": "UNAVAILABLE",
+    "reason": "HTTP_503"
+  },
+  "host_web_search_reader": {
+    "publication_number": "CN103970722A",
+    "status": "TEXT_INSPECTED",
+    "provider": "google_patents"
+  },
+  "limitations": [
+    "访问失败只反映当前执行环境，不说明站点全局不可用。",
+    "未取得CNIPA官方检索结果；公开镜像不能充当官方核验。",
+    "搜索发现和正文读取通过宿主工具完成，插件直接网络读取未成功。"
+  ]
+}

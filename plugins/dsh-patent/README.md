@@ -1,6 +1,6 @@
 # DeepSeek Harness 专利工具插件（首版）
 
-在DeepSeek Harness中注册 `arl_patent_review`。复用Python专利领域函数，返回材料索引、候选、校验结果、交底草稿；可选导入已有检索JSON。插件运行时不调用 `arl.runtime.run`，没有Agent循环、内部重试或独立运行预算。
+在DeepSeek Harness中注册review、search_prepare、fetch_publication和search_import四个专利工具。复用Python领域函数，返回检索计划、公开正文、来源快照、特征引文表、候选与交底草稿。插件运行时不调用 `arl.runtime.run`，没有Agent循环、内部重试或独立运行预算。
 
 ## 安装与运行
 
@@ -37,6 +37,9 @@ dsh --profile arl
 - task_json：完整候选JSON原文字符串，必须为synthetic patent casefile。不是文件路径。
 - policy：direct或strict，缺省direct，只控制质量判据。
 - search_json：可选检索JSON字符串；仍绑定task_json的UTF-8字节哈希，传递候选时不得重新排版。
+- sources_json：可选内联快照包；包含检索记录哈希、正文哈希和行号选择，引文由程序提取。
+
+新增工具的宿主调用顺序、观察JSON与示例见[检索适配说明](../../docs/patent-search-adapters.md)。国知局表单查询由宿主浏览器完成；fetch_publication是单次公开镜像正文读取，访问失败不表示零命中。
 
 返回结构化JSON，包含gate、release_ready=false、findings、artifacts、documents和execution_owner=host。BLOCKED是正常领域结果，不是工具基础设施错误；宿主不应对相同输入自动反复重试。进程启动失败、取消等才作为工具错误抛出。
 
@@ -51,15 +54,15 @@ dsh --profile arl
 | JSON桥接、字节上限、宿主取消传递和卸载清理 | 此插件 |
 | 原离线脚本、证据包快照核对、回归入口 | 现有Python CLI |
 
-插件只启动固定Python模块，通过stdin交换JSON，无shell、网络或模型调用。输入上限4MiB，输出上限8MiB。宿主AbortSignal触发时终止子进程；卸载也会取消并等待清理。插件不设置自己的超时，部署时应配置宿主运行预算。
+插件只启动固定Python模块，通过stdin交换JSON，无shell或模型调用。review/prepare/import无网络调用；fetch_publication单次访问固定公开镜像，禁止任意URL和重定向。输入上限4MiB，输出上限8MiB。宿主AbortSignal触发时终止子进程；卸载也会取消并等待清理。插件不设置自己的超时，部署时应配置宿主运行预算。
 
 工具不自动进入宿主的文件沙箱；它通过不接收路径、不执行任意命令、不读写任务文件来限定首版能力。是否允许工具调用仍由宿主权限策略决定。
 
-首版尚不支持source-evidence文件包、自动检索、完整Web UI卡片、模型端到端实验，也未迁移UI/测试用例插件。`arl.runtime`离线入口保持原行为；不嵌套到工具执行中。
+插件支持内联来源快照与行号引用，原CLI继续支持source-evidence文件包。当前尚无国知局自动表单适配、完整Web UI卡片或模型端到端实验，也未迁移UI/测试用例插件。`arl.runtime`离线入口保持原行为；不嵌套到工具执行中。
 
 ## 已验证
 
-7项Node测试使用真实Cordis生命周期和官方ToolRegistry（仅提示词组装服务使用最小替身），执行真实Python子进程，覆盖注册/卸载、结构化输出、Strict阻断、预取消、执行中取消、卸载取消和启动失败。Python另验证与离线领域产物一致、不会调用或加载原运行时。
+9项Node测试使用真实Cordis生命周期和官方ToolRegistry（仅提示词组装服务使用最小替身），执行真实Python子进程，覆盖注册/卸载、结构化输出、Strict阻断、预取消、执行中取消、卸载取消和启动失败。Python另验证与离线领域产物一致、不会调用或加载原运行时，以及快照篡改、候选错绑、引文行号、网络错误与正文解析。实时访问限制见检索适配说明。
 
 接口依据（核对日期2026-10-06）：
 - https://deepseek-harness.github.io/deepseek-harness/en/reference/cookbook/adding-a-tool

@@ -68,3 +68,9 @@
 ## DeepSeek Harness插件最小接入（2026-10-06）
 
 Python109项回归与17/17离线CLI示例通过；插件7项Node测试使用实际安装的dsh-tools@0.0.1-rc.1及Cordis4.0.4通过。覆盖注册、调用、输出校验、Strict领域结果、取消和卸载清理。Python能力与离线领域产物一致，不调用原Harness。完整dsh CLI/Web宿主与真实模型调用尚未验证。见[插件说明](../plugins/dsh-patent/README.md)。
+
+## 2026-10-06 专利检索适配
+
+120项Python测试、9项插件Node测试及17项离线CLI场景通过。新增验证覆盖宿主检索准备与导入、行号引文、快照与候选错绑、伪造quote拒绝、正文HTML解析、网络失败/大小限制、Word XML与草稿状态保全。Direct/Strict重放示例分别输出DEGRADED/BLOCKED。
+
+CNIPA入口的当前环境访问超时，未获得官方查询结果；插件直接镜像读取返回HTTP_503，成功正文阅读来自宿主网页读取工具。HTML成功解析只通过合成fixture验证；没有完整DeepSeek模型/浏览器端到端实测，也未得到召回率指标。详见patent-search-adapters.md与research/patent/2026-10-06/access-log.json。

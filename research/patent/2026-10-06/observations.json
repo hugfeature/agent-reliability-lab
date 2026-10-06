@@ -1,0 +1,51 @@
+{
+  "schema_version": "1",
+  "candidate_sha256": "92c78afd947e97745b697ccfcb536e6af3e83d32a635dc561cee25bd2f97e2c4",
+  "searched_on": "2026-10-06",
+  "queries": [
+    {
+      "engine": "cnipa_epub",
+      "query": "文本 去重 哈希 人工审核",
+      "outcome": "ACCESS_FAILED",
+      "total_hits": null,
+      "attempt_stage": "portal_navigation_only",
+      "error": "Web fetch timeout; cloud-browser navigation protocol timeout; keyword form not reached"
+    },
+    {
+      "engine": "public_web",
+      "query": "专利 文本 去重 哈希 人工 审核",
+      "outcome": "RELEVANT_RESULTS",
+      "total_hits": null
+    }
+  ],
+  "results": [
+    {
+      "id": "CN1",
+      "publication_number": "CN103970722A",
+      "title": "一种文本内容去重的方法",
+      "publication_date": "2014-08-06",
+      "url": "https://patents.google.com/patent/CN103970722A/zh",
+      "accessed_on": "2026-10-06",
+      "evidence_locator": "说明书发明内容，S1–S3；摘录快照行1–3（非原PDF页码）",
+      "summary": "公开文献依次进行文件、正文和段落指纹的判重。",
+      "comparison_inference": "内容摘要与判重步骤与模拟候选F3/F4存在相关披露，需要进一步比较粒度和完整步骤。",
+      "limits_and_differences": "文献对象为文本和历史文本库；模拟候选为本批次记录。所选三行不能证明字段差异清单或人工复核流程。",
+      "fact_ids": [
+        "F3",
+        "F4"
+      ],
+      "scope": "excerpt",
+      "text": "S1：通过文件指纹的对比判断待判重文本是否和文本库中的文本是否相同；\nS2：通过对正文内容指纹的对比判断待判重文本是否和文本库中的文本是否相同；\nS3：通过对文本各段落指纹的对比判断待判重文本是否和文本库中的文本是否相同；",
+      "selections": [
+        {
+          "line_start": 1,
+          "line_end": 3,
+          "fact_ids": [
+            "F3",
+            "F4"
+          ]
+        }
+      ]
+    }
+  ]
+}

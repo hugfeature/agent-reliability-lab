@@ -83,4 +83,4 @@ CNIPA入口的当前环境访问超时，未获得官方查询结果；插件直
 
 当前取消回归验证了直接工作进程的实际终止与等待；另验证POSIX工作进程已退出时，其进程组内后代仍会终止。不声称验证逃逸后代、Windows进程树或任意命令沙箱。fsync日志不构成掉电下的全事务保障；残缺调用标INTERRUPTED，不能自动resume。旧阶段Runner的时间限制仍是阶段边界检查。
 
-本批未调用真实模型、未发起新的CNIPA查询，未在本地安装/重跑Playwright。镜像解析成功仍由合成HTML测试证明，真实网络限制沿用2026-10-06记录。Word为基础段落输出，未声称复杂排版完成。后续远端CI状态以实际Actions结果为准。
+本批未调用真实模型、未发起新的CNIPA查询，未在本地安装/重跑Playwright。镜像解析成功仍由合成HTML测试证明，真实网络限制沿用2026-10-06记录。Word为基础段落输出，未声称复杂排版完成。实现提交3617c43的[GitHub Actions运行37551123656](https://github.com/hugfeature/agent-reliability-lab/actions/runs/37551123656)已完成：Python 3.11、Python 3.12及浏览器任务全部success。浏览器任务验证已有UI执行器，不代表专利浏览器或模型端到端完成。

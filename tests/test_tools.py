@@ -221,7 +221,7 @@ class ToolsTest(unittest.TestCase):
     def test_cli_contracts_and_batch(self):
         listing = subprocess.run([sys.executable, '-m', 'arl', 'tools', 'list'], cwd=ROOT,
                                  capture_output=True, check=True)
-        self.assertEqual(len(json.loads(listing.stdout)), 4)
+        self.assertEqual(len(json.loads(listing.stdout)), 7)
         path = self.out.parent/'request.json'
         path.write_bytes(encode([request(), request('two', policy='strict', task_json=TASK)]))
         process = subprocess.run([sys.executable, '-m', 'arl', 'tools', 'run', str(path), '--out', str(self.out)],

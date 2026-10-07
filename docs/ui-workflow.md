@@ -58,8 +58,23 @@ npx playwright show-trace runs/ui-good/ui/UI-valid/trace.zip
 
 ## 执行边界
 
-浏览器运行在固定 Node 子进程里，Python 对子进程执行硬时间限制，超时终止进程树。Unix 使用进程组，Windows 使用 taskkill；Windows 路径尚未在本项目 CI 验证。硬中断时 trace 或最终截图可能不完整，仍保留已经写出的操作记录与 Harness 阻断结果。
+浏览器运行在固定 Node 子进程里，Python 对子进程执行硬时间限制，超时终止进程树。Unix 使用进程组，Linux还追踪脱离进程组的固定浏览器后代；Windows使用taskkill，路径尚未在本项目CI验证。硬中断时 trace 或最终截图可能不完整，仍保留已经写出的操作记录与 Harness 阻断结果。
 
 浏览器上下文使用全新存储、离线设置、路由拦截与禁用下载；不复用用户浏览器会话。它不是操作系统安全沙箱，也不是运行任意不可信 HTML 的承诺。当前不接真实网站、账号、凭据和生产副作用。
 
 页面截图与运行记录保存于本地 runs（Git 忽略）。本仓库的页面、规则和用例全部从零模拟。
+
+
+## 同一工具契约中的UI入口
+
+`ui.check`只复核模拟观察；`ui.execute`运行上述浏览器适配器，强制提供内联fixture_html和Fast/Reliable策略。共享ToolSession负责权限、预算、取消和调用日志，领域适配器复用已有阶段、关闭自动重试。示例：
+
+```bash
+python scripts/demo_domain_tools.py browser --fixture pass --policy fast --out runs/tool-ui-pass
+python scripts/demo_domain_tools.py browser --fixture bug-reliable --policy reliable --out runs/tool-ui-bug
+python -m arl tools inspect runs/tool-ui-bug
+```
+
+UI报告位于ui-browser/ui-report.md，原始执行证据位于ui-browser/domain/ui/；调用结果中的artifacts包含ui-plan、ui-execution和ui-summary。正常执行后保存截图、DOM、actions和trace。取消/超时仍保留已写出证据，调用状态为CANCELLED/TIMED_OUT，不能伪造领域通过。
+
+Playwright的Chromium会另建进程组，因此仅杀Python/Node进程组不足以保证清理。本版在Linux以唯一继承标记及/proc父子关系识别固定工作进程拥有的后代，核对启动时间/PID命名空间后终止并检查静止。原离线浏览器入口也复用该清理原语；不承诺任意恶意程序、隐藏标记、Windows或其他平台的同等进程隔离保障。`scripts/verify_ui.py`保留旧3场景，另验证工具Fast/Reliable成功与缺陷、真实浏览器取消/超时及无存活归属进程。

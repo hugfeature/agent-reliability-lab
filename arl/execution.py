@@ -5,7 +5,6 @@ import math
 import os
 from pathlib import Path
 import re
-import signal
 import subprocess
 import sys
 import tempfile
@@ -14,9 +13,12 @@ import time
 import uuid
 
 from .tools import ContractError, catalog, validate
+from .processes import terminate
 
 MAX_INPUT = 4 * 1024 * 1024
 MAX_OUTPUT = 8 * 1024 * 1024
+MAX_ARTIFACT_BYTES = 64 * 1024 * 1024
+MAX_ARTIFACT_FILES = 512
 ID = re.compile(r'[A-Za-z0-9_-]{1,80}\Z')
 
 
@@ -47,25 +49,35 @@ def save(path, value):
     os.replace(temp, path)
 
 
+def file_hash(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def artifact_budget(directory):
+    size, count = 0, 0
+    for path in directory.rglob('*'):
+        if path.is_symlink():
+            return False
+        if path.is_file():
+            count += 1
+            size += path.stat().st_size
+            if size > MAX_ARTIFACT_BYTES or count > MAX_ARTIFACT_FILES:
+                return False
+    return True
+
+
 def manifest(directory):
     rows = []
     for path in sorted(directory.rglob('*')):
-        if path.is_file() and path != directory / 'manifest.json':
+        if path.is_file() and not path.is_symlink() and path != directory / 'manifest.json':
             rows.append({'path': path.relative_to(directory).as_posix(), 'bytes': path.stat().st_size,
-                         'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+                         'sha256': file_hash(path)})
     save(directory / 'manifest.json', {'schema_version': '1', 'files': rows})
 
-
-def terminate(process):
-    # POSIX worker descendants share this group. Windows only guarantees the direct worker.
-    if os.name == 'posix':
-        try:
-            os.killpg(process.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-    elif process.poll() is None:
-        process.kill()
-    process.wait()
 
 
 class ToolSession:
@@ -156,7 +168,7 @@ class ToolSession:
                     outcome.update(status='TIMED_OUT', code='SESSION_DEADLINE')
                 else:
                     self.seen.add(fingerprint)
-                    result, status, code = self._execute(tool, args, cancel)
+                    result, status, code = self._execute(tool, args, cancel, directory=directory)
                     outcome.update(result=result, status=status, code=code)
                     if status == 'COMPLETED':
                         validate(result, tool.output_schema)
@@ -187,17 +199,23 @@ class ToolSession:
                             result_sha256=hashlib.sha256(encode(outcome)).hexdigest())
             return strict_json(encode(outcome))
 
-    def _execute(self, tool, args, cancel):
+    def _execute(self, tool, args, cancel, *, directory):
         payload = encode({'operation': tool.operation, **args})
         if len(payload) > MAX_INPUT:
             raise ContractError('worker input exceeds budget')
         deadline = min(self.deadline, time.monotonic() + tool.timeout_seconds)
+        env = os.environ.copy()
+        owner_token = uuid.uuid4().hex
+        env['ARL_TOOL_OWNER'] = owner_token
+        env['ARL_TOOL_OUTPUT'] = str((directory / 'domain').resolve())
+        env['ARL_TOOL_SECONDS'] = str(max(.001, deadline - time.monotonic()))
+        env['ARL_OWNED_PROCESS_GROUP'] = '1'
         with tempfile.TemporaryFile() as source, tempfile.TemporaryFile() as target:
             source.write(payload)
             source.seek(0)
-            process = subprocess.Popen([sys.executable, '-m', 'arl.patent_capability'],
+            process = subprocess.Popen([sys.executable, '-m', tool.worker_module],
                 stdin=source, stdout=target, stderr=subprocess.DEVNULL,
-                cwd=Path(__file__).resolve().parents[1], start_new_session=(os.name == 'posix'))
+                cwd=Path(__file__).resolve().parents[1], env=env, start_new_session=(os.name == 'posix'))
             status, code = 'COMPLETED', 'OK'
             try:
                 while True:
@@ -210,11 +228,16 @@ class ToolSession:
                     if os.fstat(target.fileno()).st_size > MAX_OUTPUT:
                         status, code = 'FAILED', 'OUTPUT_BUDGET'
                         break
+                    if not artifact_budget(directory):
+                        status, code = 'FAILED', 'ARTIFACT_BUDGET'
+                        break
                     if process.poll() is not None:
                         break
                     self.cancel.wait(0.01)
             finally:
-                terminate(process)
+                terminate(process, owner_token=owner_token)
+            if status == 'COMPLETED' and not artifact_budget(directory):
+                status, code = 'FAILED', 'ARTIFACT_BUDGET'
             if status != 'COMPLETED':
                 return None, status, code
             if process.returncode != 0:

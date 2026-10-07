@@ -127,12 +127,16 @@ CSV 一行一个用例，字段和值写在 `data`，操作写在 `steps`，列�
 
 ## 项目自己的工具执行入口
 
-借鉴DeepSeek Harness的工具契约、日志与生命周期设计；项目独立运行，无DeepSeek宿主、Cordis或dsh-tools依赖。四个专利工具由共享Harness入口管理：输入/输出校验、工具范围与联网权限、总调用数与截止时间、重复调用抑制、取消及进程清理。
+借鉴DeepSeek Harness的工具契约、日志与生命周期设计；项目独立运行，无DeepSeek宿主、Cordis或dsh-tools依赖。用例、UI和专利共七个工具由共享Harness入口管理：输入/输出校验、工具范围与联网权限、总调用数与截止时间、重复调用抑制、取消及进程清理。
 
 ```bash
 python -m arl tools list
 python -m arl tools run examples/tools/patent-prepare.json --out runs/tool-prepare
 python -m arl tools inspect runs/tool-prepare
+python scripts/demo_domain_tools.py testcases --fixture gap --policy direct --out runs/cases-direct
+python scripts/demo_domain_tools.py testcases --fixture gap --policy strict --out runs/cases-strict
+python scripts/demo_domain_tools.py browser --fixture bug-fast --policy fast --out runs/ui-fast
+python scripts/demo_domain_tools.py browser --fixture bug-reliable --policy reliable --out runs/ui-reliable
 python scripts/demo_patent_search.py --out runs/patent-search
 python scripts/demo_patent_search.py --out runs/patent-search-strict --policy strict
 ```
@@ -143,4 +147,4 @@ python scripts/demo_patent_search.py --out runs/patent-search-strict --policy st
 
 ## 下一步计划
 
-[项目计划与完成标准](docs/roadmap.md)持续更新。下一项：把用例与UI能力接到同一工具契约，保留Direct/Strict、Fast/Reliable策略及原有失败证据；随后补专利检索与引文质量评估集，再开展统一模型实验。
+[项目计划与完成标准](docs/roadmap.md)持续更新。下一项：补专利检索与引文质量评估集，区分程序一致性和人工复核的语义支持；随后再开展统一模型实验。三领域已接到同一契约，保留Direct/Strict、Fast/Reliable策略及失败证据。

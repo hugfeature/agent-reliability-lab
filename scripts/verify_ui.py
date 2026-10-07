@@ -6,9 +6,17 @@ from contextlib import nullcontext
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+import os
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from arl.execution import ToolSession, inspect_session
+from arl.processes import owned_processes
+from scripts.demo_domain_tools import build_request
 
 
 def main():
@@ -40,7 +48,90 @@ def main():
             if not any(name.endswith("trace.zip") for name in manifest):
                 raise RuntimeError("Browser evidence missing from manifest")
             print(f"PASS browser {fixture}: {summary}")
-    print("Real browser matrix: 3/3 passed")
+        verify_managed(Path(temp))
+    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2 passed")
+
+
+def verify_managed(root):
+    for fixture, policy, gate, expected in [
+        ('pass', 'fast', 'NEEDS_REVIEW', (2, 0, 0)),
+        ('pass', 'reliable', 'NEEDS_REVIEW', (2, 0, 0)),
+        ('bug-fast', 'fast', 'BLOCKED', (1, 1, 0)),
+        ('bug-reliable', 'reliable', 'BLOCKED', (0, 1, 1))]:
+        out = root/f'managed-{fixture}-{policy}'
+        request = build_request('browser', fixture, policy)
+        with ToolSession(out, max_seconds=30) as session:
+            outcome = session.invoke(request)
+        result = outcome['result'] or {}
+        summary = result.get('artifacts', {}).get('ui-summary', {})
+        if outcome['status'] != 'COMPLETED' or result.get('gate') != gate or tuple(summary.get(k) for k in ('passed', 'failed', 'skipped')) != expected:
+            raise RuntimeError(f'managed browser failed: {outcome}')
+        if result.get('execution_mode') != 'browser_synthetic' or summary['execution_policy'] != policy:
+            raise RuntimeError('managed browser strategy/mode mismatch')
+        for case in result['artifacts']['ui-execution']['cases']:
+            if case['status'] == 'SKIPPED':
+                continue
+            for filename in ('final.png', 'dom.html', 'trace.zip', 'actions.jsonl'):
+                if not (out/'ui-browser/domain/ui'/case['id']/filename).is_file():
+                    raise RuntimeError('managed browser evidence missing')
+        report = (out/'ui-browser/ui-report.md').read_text()
+        if '](domain/ui/' not in report or inspect_session(out)['state'] != 'CLOSED':
+            raise RuntimeError('managed report link/lifecycle mismatch')
+        print(f'PASS managed browser {fixture}/{policy}: {summary}')
+    if os.name != 'posix' or not Path('/proc').exists():
+        raise RuntimeError('owned browser process-tree verification requires Linux /proc')
+    # Force a long assertion after two real browser actions. No mocked browser result.
+    request = build_request('browser', 'pass', 'reliable')
+    task = json.loads(request['arguments']['task_json'])
+    task['action_timeout_ms'] = 5000
+    task['ui_cases'] = task['ui_cases'][:1]
+    task['ui_cases'][0]['steps'][-1]['expected'] = 'synthetic assertion that never matches'
+    request['arguments']['task_json'] = json.dumps(task, ensure_ascii=False)
+    real_spawn = subprocess.Popen
+    for mode in ('cancel', 'timeout'):
+        out = root/f'managed-{mode}'
+        workers, outcomes, errors, owners = [], [], [], []
+        def spawn(argv, **kwargs):
+            process = real_spawn(argv, **kwargs)
+            workers.append(process)
+            owners.append(kwargs["env"]["ARL_TOOL_OWNER"])
+            return process
+        session = ToolSession(out, max_seconds=20 if mode == 'cancel' else 5)
+        def invoke():
+            try:
+                outcomes.append(session.invoke(request))
+            except BaseException as error:
+                errors.append(type(error).__name__)
+        with patch('arl.execution.subprocess.Popen', side_effect=spawn):
+            thread = threading.Thread(target=invoke)
+            thread.start()
+            until = time.monotonic()+10
+            action_logs = []
+            while time.monotonic() < until and thread.is_alive():
+                action_logs = list((out/'ui-browser/domain/ui').glob('*/actions.jsonl'))
+                if action_logs and any(p.stat().st_size > 0 for p in action_logs):
+                    break
+                threading.Event().wait(.02)
+            browser_started = bool(action_logs and any(p.stat().st_size > 0 for p in action_logs))
+            owned_members = owned_processes(owners[0]) if owners else []
+            if mode == 'cancel':
+                session.close()
+            thread.join(12)
+            session.close()
+        if thread.is_alive() or errors or not browser_started or len(owned_members) < 3:
+            raise RuntimeError(f'{mode}: real browser did not start/settle correctly: {errors}')
+        expected = 'CANCELLED' if mode == 'cancel' else 'TIMED_OUT'
+        if outcomes[0]['status'] != expected or inspect_session(out)['calls']['ui-browser'] != expected:
+            raise RuntimeError(f'{mode}: wrong terminal state {outcomes}')
+        until = time.monotonic()+2
+        while owned_processes(owners[0]) and time.monotonic() < until:
+            threading.Event().wait(.02)
+        if owned_processes(owners[0]) or workers[0].poll() is None:
+            raise RuntimeError(f'{mode}: browser descendants still running')
+        manifest = json.loads((out/'ui-browser/manifest.json').read_text())
+        if not any(row['path'].endswith('actions.jsonl') for row in manifest['files']):
+            raise RuntimeError(f'{mode}: partial evidence not retained')
+        print(f'PASS managed browser {mode}: {expected}, owned processes reaped, partial evidence retained')
 
 
 if __name__ == "__main__":

@@ -96,7 +96,8 @@ def execute(state):
         plan_path = Path(temporary) / "plan.json"
         plan_path.write_text(json.dumps({**state.artifacts["ui-plan"], "html": html}), encoding="utf-8")
         exit_code = bounded_process([node, str(worker), str(plan_path), str(evidence)],
-                                    timeout=state.policy.max_seconds, env=env)
+                                    timeout=state.policy.max_seconds, env=env,
+                                    owned_group=env.get("ARL_OWNED_PROCESS_GROUP") == "1")
     require((evidence / "results.json").exists(), "browser worker produced no results; install Playwright and Chromium")
     result = load_json(evidence / "results.json")
     state.artifacts["ui-execution"] = result

@@ -65,6 +65,7 @@ class Tool:
     output_schema: dict
     timeout_seconds: float = 30.0
     version: str = '1'
+    worker_module: str = 'arl.patent_capability'
 
     def contract(self):
         return {'name': self.name, 'version': self.version, 'description': self.description,
@@ -95,6 +96,15 @@ def catalog():
                  'status': {'type': 'string', 'enum': ['NO_INSPECTED_DOCUMENTS']}},
                 ['schema_version', 'release_ready', 'status'], extra=True)
     tools = [
+        Tool('testcases.generate', 'testcases_generate', 'Generate reviewable cases from synthetic requirement IR.', 'local_pure',
+             obj({'task_json': text(), 'policy': policy}, ['task_json']), result,
+             worker_module='arl.tool_worker'),
+        Tool('ui.check', 'ui_check', 'Check supplied synthetic observations; does not run a browser.', 'local_pure',
+             obj({'task_json': text()}, ['task_json']), result, worker_module='arl.tool_worker'),
+        Tool('ui.execute', 'ui_execute', 'Execute inline synthetic HTML in an offline browser using Fast or Reliable.', 'local_browser',
+             obj({'task_json': text(), 'fixture_html': text(1024 * 1024),
+                  'execution_policy': {'type': 'string', 'enum': ['fast', 'reliable']}},
+                 ['task_json', 'fixture_html', 'execution_policy']), result, worker_module='arl.tool_worker'),
         Tool('patent.review', 'review', 'Review independently synthetic patent materials.', 'local_pure',
              obj({'task_json': text(), 'policy': policy, 'search_json': text(), 'sources_json': text()}, ['task_json']), result),
         Tool('patent.search_prepare', 'search_prepare', 'Prepare public search queries without network access.', 'local_pure',

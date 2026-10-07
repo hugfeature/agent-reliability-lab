@@ -84,3 +84,12 @@ CNIPA入口的当前环境访问超时，未获得官方查询结果；插件直
 当前取消回归验证了直接工作进程的实际终止与等待；另验证POSIX工作进程已退出时，其进程组内后代仍会终止。不声称验证逃逸后代、Windows进程树或任意命令沙箱。fsync日志不构成掉电下的全事务保障；残缺调用标INTERRUPTED，不能自动resume。旧阶段Runner的时间限制仍是阶段边界检查。
 
 本批未调用真实模型、未发起新的CNIPA查询，未在本地安装/重跑Playwright。镜像解析成功仍由合成HTML测试证明，真实网络限制沿用2026-10-06记录。Word为基础段落输出，未声称复杂排版完成。实现提交3617c43的[GitHub Actions运行37551123656](https://github.com/hugfeature/agent-reliability-lab/actions/runs/37551123656)已完成：Python 3.11、Python 3.12及浏览器任务全部success。浏览器任务验证已有UI执行器，不代表专利浏览器或模型端到端完成。
+
+
+## 用例与UI统一工具契约（2026-10-07）
+
+本地150项Python回归通过（新增14项领域工具回归），17/17原离线CLI场景、8/8工具示例通过。包含用例normal/gap×Direct/Strict、模拟UI观察成功/失败及专利重放。已比较用例IR、coverage、cases与原适配器产物，Strict仍保存未知预期和CSV草稿；三个领域可在同一ToolSession顺序运行。
+
+新增输入范围、跨领域/非模拟拒绝、UI策略冲突、内联HTML必填、Reliable拒绝CSS、调用者fixture路径不读取、工作产物预算与三领域权限检查。实际固定测试工作进程的脱离进程组后代也已验证清理。Linux归属扫描支持PID命名空间映射；没有把进程组单独当作Chromium清理证明。
+
+本地Playwright 1.62.1可加载，Chromium headless shell下载返回无效ZIP，未取得本地真实浏览器成功证据。浏览器CI已扩展为原3场景、工具4种策略场景及真实浏览器取消/超时2场景；取得实际CI结果后补录。中断时保留部分actions与清单，不能宣称trace完整或领域通过。无真实模型、真实网站、公司材料或新增专利联网检索。

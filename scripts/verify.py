@@ -94,7 +94,26 @@ def main():
             if not (out / 'search-import/patent-review.docx').exists() or not (out / 'manifest.json').exists():
                 raise RuntimeError('managed patent evidence missing')
             print(f"PASS managed patent / {policy} -> COMPLETED / {gate}")
-    print("Offline smoke matrix: 17/17 passed (managed tools: 2/2; browser: run scripts/verify_ui.py separately)")
+        managed = [('testcases', 'normal', 'direct', 'NEEDS_REVIEW'),
+                   ('testcases', 'normal', 'strict', 'NEEDS_REVIEW'),
+                   ('testcases', 'gap', 'direct', 'DEGRADED'),
+                   ('testcases', 'gap', 'strict', 'BLOCKED'),
+                   ('observations', 'pass', None, 'NEEDS_REVIEW'),
+                   ('observations', 'failure', None, 'BLOCKED')]
+        for index, (domain, fixture, policy, gate) in enumerate(managed):
+            out = Path(temp)/f'managed-domain-{index}'
+            command = [sys.executable, 'scripts/demo_domain_tools.py', domain, '--fixture', fixture, '--out', str(out)]
+            if policy:
+                command.extend(['--policy', policy])
+            process = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=40)
+            ident = 'testcases' if domain == 'testcases' else 'ui-check'
+            result = json.loads((out/ident/'result.json').read_text())
+            if process.returncode != (2 if gate == 'BLOCKED' else 0) or result['status'] != 'COMPLETED' or result['result']['gate'] != gate:
+                raise RuntimeError('managed domain matrix mismatch')
+            if inspect_session(out)['state'] != 'CLOSED':
+                raise RuntimeError('managed domain did not close')
+            print(f'PASS managed {domain} / {fixture} / {policy} -> COMPLETED / {gate}')
+    print("Offline smoke matrix: 17/17 passed (managed tools: 8/8; browser: run scripts/verify_ui.py separately)")
 
 
 if __name__ == "__main__":

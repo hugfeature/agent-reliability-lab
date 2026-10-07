@@ -36,8 +36,48 @@ def main():
     ingest.add_argument("request_dir", type=Path)
     ingest.add_argument("response", type=Path)
     add_execution_options(ingest)
+    tool_cmd = commands.add_parser("tools", help="project-owned bounded tools; no model host required")
+    actions = tool_cmd.add_subparsers(dest="tool_action", required=True)
+    actions.add_parser("list", help="print versioned input/output contracts")
+    execute = actions.add_parser("run", help="execute one tool request or a sequential request list")
+    execute.add_argument("request", type=Path)
+    execute.add_argument("--out", type=Path, required=True)
+    execute.add_argument("--max-calls", type=int, default=12)
+    execute.add_argument("--max-seconds", type=float, default=30.0)
+    execute.add_argument("--allow-network", action="store_true")
+    execute.add_argument("--allow-tool", action="append", default=None, help="restrict tool scope (repeatable)")
+    inspect = actions.add_parser("inspect", help="derive states from saved events; never reexecute")
+    inspect.add_argument("directory", type=Path)
     args = parser.parse_args()
     try:
+        if args.command == "tools":
+            from .tools import catalog
+            from .runtime import ToolSession, inspect_session
+            from .execution import MAX_INPUT, strict_json
+            if args.tool_action == "list":
+                print(json.dumps([t.contract() for t in catalog().values()], ensure_ascii=False, indent=2))
+                return 0
+            if args.tool_action == "inspect":
+                print(json.dumps(inspect_session(args.directory), ensure_ascii=False))
+                return 0
+            with args.request.open('rb') as source:
+                raw = source.read(MAX_INPUT + 1)
+            if len(raw) > MAX_INPUT:
+                raise ValueError('request file exceeds byte budget')
+            requests = strict_json(raw)
+            requests = requests if isinstance(requests, list) else [requests]
+            if not 1 <= len(requests) <= args.max_calls:
+                raise ValueError('request list exceeds call budget')
+            results = []
+            with ToolSession(args.out, max_calls=args.max_calls, max_seconds=args.max_seconds,
+                             allow_network=args.allow_network, allowed_tools=args.allow_tool) as session:
+                for request in requests:
+                    results.append(session.invoke(request))
+            print(json.dumps({'output': str(args.out), 'calls': [
+                {'call_id': r['call_id'], 'status': r['status'],
+                 'gate': (r['result'] or {}).get('gate')} for r in results]}, ensure_ascii=False))
+            return 2 if any(r['status'] != 'COMPLETED' or (r['result'] or {}).get('gate') == 'BLOCKED'
+                            for r in results) else 0
         if args.command == "prepare":
             from .exchange import prepare
             request = prepare(args.source, args.out, args.task_id, synthetic=args.synthetic,

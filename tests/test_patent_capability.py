@@ -18,7 +18,7 @@ class CapabilityTests(unittest.TestCase):
     def test_does_not_call_offline_runner(self):
         with patch('arl.runtime.run', side_effect=AssertionError('nested harness')):
             result = evaluate(TASK.read_text(), search_json=SEARCH.read_text())
-        self.assertEqual(result['execution_owner'], 'host')
+        self.assertEqual(result['execution_owner'], 'project')
         self.assertEqual(result['gate'], 'DEGRADED')
         self.assertIn('prior-art-comparison.md', result['documents'])
         self.assertNotIn('metrics', result)

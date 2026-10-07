@@ -21,13 +21,13 @@ def prepare(task_json, queries):
     require(task.get('domain') == 'patent' and isinstance(task.get('casefile'), dict), 'patent casefile required')
     require(isinstance(queries, list) and 1 <= len(queries) <= 10 and
             all(isinstance(q, str) and q.strip() and len(q) <= 200 for q in queries), '1..10 bounded queries required')
-    return {'schema_version': '1', 'status': 'PLANNED', 'execution_owner': 'host',
+    return {'schema_version': '1', 'status': 'PLANNED', 'execution_owner': 'project',
             'candidate_sha256': hashlib.sha256(task_json.encode('utf-8')).hexdigest(),
             'queries': [{'query': q.strip(), 'official_entry': 'http://epub.cnipa.gov.cn/',
                          'official_action': '在检索框输入关键词或公开号；记录实际结果或访问失败',
                          'fallback_query': 'site:patents.google.com/patent/CN ' + q.strip(),
                          'fallback_url': 'https://patents.google.com/?q=' + quote(q.strip()) + '&country=CN'} for q in queries],
-            'rules': ['官方检索由宿主浏览器执行；无法访问、登录或验证码不能记为零命中。',
+            'rules': ['官方检索由外部浏览器执行；无法访问、登录或验证码不能记为零命中。',
                       '公开镜像必须标明来源；搜索摘要仅用于发现，需读取正文后才能选引文。',
                       '模型只选择文献ID、行号和特征ID；引文由程序提取。',
                       '材料只用独立模拟数据；不发送公司材料。'],
@@ -164,7 +164,7 @@ def import_observations(task_json, observations_json, policy='direct'):
     if not rows:
         require(policy in {'direct', 'strict'}, 'unsupported policy')
         return {'schema_version': '1', 'status': 'NO_INSPECTED_DOCUMENTS', 'queries': queries,
-                'execution_owner': 'host', 'release_ready': False,
+                'execution_owner': 'project', 'release_ready': False,
                 'novelty': 'NOT_DETERMINED', 'patentability': 'NOT_ASSESSED'}
     results, documents = [], []
     keys = ('id', 'title', 'publication_date', 'url', 'accessed_on', 'evidence_locator',
@@ -182,10 +182,10 @@ def import_observations(task_json, observations_json, policy='direct'):
     record = {'schema_version': '1', 'record_type': 'manual_public_patent_search',
               'searched_on': searched, 'timezone': 'Asia/Shanghai', 'candidate_sha256': digest,
               'candidate_origin': 'synthetic', 'evidence_origin': 'public_patent_publications',
-              'status': 'EXECUTED_LIMITED', 'search_method': 'Host browser/search observations; program-normalized import',
+              'status': 'EXECUTED_LIMITED', 'search_method': 'External browser/search observations; program-normalized import',
               'queries': queries, 'results': results, 'selected_document_count': len(results),
               'novelty': 'NOT_DETERMINED', 'patentability': 'NOT_ASSESSED', 'release_ready': False,
-              'limitations': ['宿主提供的有限检索与正文快照，来源真实性及完整性尚未独立核验。',
+              'limitations': ['外部提供的有限检索与正文快照，来源真实性及完整性尚未独立核验。',
                               '引文行号匹配不证明语义支持；检索数量不代表穷尽结果。',
                               '未判定法律上的现有技术资格、法律状态或授权前景。']}
     validate_record(record, task, digest)

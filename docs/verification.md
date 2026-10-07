@@ -67,10 +67,20 @@
 
 ## DeepSeek Harness插件最小接入（2026-10-06）
 
-Python109项回归与17/17离线CLI示例通过；插件7项Node测试使用实际安装的dsh-tools@0.0.1-rc.1及Cordis4.0.4通过。覆盖注册、调用、输出校验、Strict领域结果、取消和卸载清理。Python能力与离线领域产物一致，不调用原Harness。完整dsh CLI/Web宿主与真实模型调用尚未验证。见[插件说明](../plugins/dsh-patent/README.md)。
+Python109项回归与17/17离线CLI示例通过；插件7项Node测试使用实际安装的dsh-tools@0.0.1-rc.1及Cordis4.0.4通过。覆盖注册、调用、输出校验、Strict领域结果、取消和卸载清理。Python能力与离线领域产物一致，不调用原Harness。完整dsh CLI/Web宿主与真实模型调用尚未验证。该插件已于2026-10-07移除；现在使用[项目工具入口](tool-runtime.md)。
 
 ## 2026-10-06 专利检索适配
 
 120项Python测试、9项插件Node测试及17项离线CLI场景通过。新增验证覆盖宿主检索准备与导入、行号引文、快照与候选错绑、伪造quote拒绝、正文HTML解析、网络失败/大小限制、Word XML与草稿状态保全。Direct/Strict重放示例分别输出DEGRADED/BLOCKED。
 
 CNIPA入口的当前环境访问超时，未获得官方查询结果；插件直接镜像读取返回HTTP_503，成功正文阅读来自宿主网页读取工具。HTML成功解析只通过合成fixture验证；没有完整DeepSeek模型/浏览器端到端实测，也未得到召回率指标。详见patent-search-adapters.md与research/patent/2026-10-06/access-log.json。
+
+## 项目独立工具运行（2026-10-07）
+
+136项Python回归通过，其中16项新增工具测试覆盖：版本化目录与CLI批次、输入/输出契约、工具范围与联网准入、重复参数与ID、预算、预取消、活动调用关闭、超时进程等待、进程非零退出、无效/超大输出、产物路径与Word/哈希清单、日志截断及坏序号。17/17原离线CLI场景与2/2独立工具专利重放通过。Direct为COMPLETED/DEGRADED，Strict为COMPLETED/BLOCKED；工作进程均回收，结果不自动重试。
+
+已检查独立执行的事件日志、调用结果、交底/特征对照Markdown、Word及清单。新增请求示例仍使用独立模拟候选；观察重放只包含已记录的公开短摘录。移除了DeepSeek宿主插件与相应Node CI任务；保留Python 3.11/3.12与原浏览器CI。
+
+当前取消回归验证了直接工作进程的实际终止与等待；另验证POSIX工作进程已退出时，其进程组内后代仍会终止。不声称验证逃逸后代、Windows进程树或任意命令沙箱。fsync日志不构成掉电下的全事务保障；残缺调用标INTERRUPTED，不能自动resume。旧阶段Runner的时间限制仍是阶段边界检查。
+
+本批未调用真实模型、未发起新的CNIPA查询，未在本地安装/重跑Playwright。镜像解析成功仍由合成HTML测试证明，真实网络限制沿用2026-10-06记录。Word为基础段落输出，未声称复杂排版完成。后续远端CI状态以实际Actions结果为准。

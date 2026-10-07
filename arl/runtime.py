@@ -120,3 +120,7 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
                 for p in sorted(output.rglob("*")) if p.is_file()}
     write_json(output / "manifest.json", {"algorithm": "sha256", "files": manifest})
     return result
+
+
+# Tool calls share this Harness entry point; they do not start a second agent loop.
+from .execution import ToolSession, inspect_session  # noqa: E402

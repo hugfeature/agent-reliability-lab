@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 
 def main():
@@ -79,7 +80,21 @@ def main():
             if result["gate"] != gate or evidence["source_authenticity_verified"]:
                 raise RuntimeError(f"Patent evidence {policy}: incorrect verification claim")
             print(f"PASS patent source evidence / {policy} -> {gate}")
-    print("Offline smoke matrix: 17/17 passed (browser: run scripts/verify_ui.py separately)")
+        for policy, gate in (("direct", "DEGRADED"), ("strict", "BLOCKED")):
+            out = Path(temp) / f"managed-patent-{policy}"
+            process = subprocess.run([sys.executable, "scripts/demo_patent_search.py", "--out", str(out),
+                "--policy", policy], cwd=ROOT, capture_output=True, text=True, timeout=40)
+            if process.returncode != (2 if gate == "BLOCKED" else 0):
+                raise RuntimeError(f"Managed patent {policy}: unexpected exit {process.stderr}")
+            result = json.loads((out / "search-import/result.json").read_text())
+            from arl.execution import inspect_session
+            inspected = inspect_session(out)
+            if result['status'] != 'COMPLETED' or result['result']['gate'] != gate or inspected['state'] != 'CLOSED':
+                raise RuntimeError('managed patent lifecycle mismatch')
+            if not (out / 'search-import/patent-review.docx').exists() or not (out / 'manifest.json').exists():
+                raise RuntimeError('managed patent evidence missing')
+            print(f"PASS managed patent / {policy} -> COMPLETED / {gate}")
+    print("Offline smoke matrix: 17/17 passed (managed tools: 2/2; browser: run scripts/verify_ui.py separately)")
 
 
 if __name__ == "__main__":

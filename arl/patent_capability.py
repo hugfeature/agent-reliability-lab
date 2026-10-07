@@ -1,4 +1,4 @@
-"""Fixed domain dispatch for an external host; review itself performs no IO."""
+"""Fixed domain dispatch for the project tool worker; review itself performs no IO."""
 
 import hashlib
 import json
@@ -46,7 +46,7 @@ def evaluate(task_json, policy='direct', search_json=None, sources_json=None):
         state.artifacts.update(verified)
         state.documents['feature-chart.md'] = render_chart(verified['feature-chart'])
         state.findings.append(Finding('SOURCE_AUTHENTICITY_PENDING',
-            '引文已从宿主提供的快照提取；来源真实性、完整性和语义支持仍待核验。'))
+            '引文已从外部提供的快照提取；来源真实性、完整性和语义支持仍待核验。'))
         for ident in verified['source-evidence']['missing_document_ids']:
             state.findings.append(Finding('SOURCE_SNAPSHOT_GAP', f'{ident}: 缺少正文快照。'))
         for document in verified['source-evidence']['documents']:
@@ -74,7 +74,7 @@ def evaluate(task_json, policy='direct', search_json=None, sources_json=None):
     gate = 'BLOCKED' if blocked else ('DEGRADED' if state.findings else 'NEEDS_REVIEW')
     return {'schema_version': '1', 'gate': gate, 'release_ready': False,
             'findings': [asdict(f) for f in state.findings], 'artifacts': state.artifacts,
-            'documents': state.documents, 'execution_owner': 'host', 'domain_policy': policy}
+            'documents': state.documents, 'execution_owner': 'project', 'domain_policy': policy}
 
 
 def main():
@@ -106,14 +106,14 @@ def main():
     except (InputError, UnicodeError, TypeError, ValueError):
         result = {'schema_version': '1', 'gate': 'BLOCKED', 'release_ready': False,
                   'findings': [{'code': 'INVALID_DOMAIN_INPUT', 'message': 'Invalid patent input or research binding.', 'blocking': True}],
-                  'artifacts': {}, 'documents': {}, 'execution_owner': 'host',
+                  'artifacts': {}, 'documents': {}, 'execution_owner': 'project',
                   'domain_policy': 'invalid'}
     output = json.dumps(result, ensure_ascii=False) + '\n'
     if len(output.encode('utf-8')) > 8 * 1024 * 1024:
         output = json.dumps({'schema_version': '1', 'gate': 'BLOCKED', 'release_ready': False,
             'findings': [{'code': 'OUTPUT_BUDGET_EXCEEDED', 'message': 'Reduce snapshots or citation selections.',
                           'blocking': True}], 'artifacts': {}, 'documents': {},
-            'execution_owner': 'host', 'domain_policy': 'invalid'}) + '\n'
+            'execution_owner': 'project', 'domain_policy': 'invalid'}) + '\n'
     sys.stdout.write(output)
 
 

@@ -1,4 +1,4 @@
-"""Bounded host-supplied snapshots and deterministic feature citations.
+"""Bounded externally supplied snapshots and deterministic feature citations.
 
 A matching hash/quote proves consistency with supplied text, not its authenticity.
 """
@@ -82,7 +82,7 @@ def verify_sources(packet, record, task):
             citations.append(item)
         sources.append({'document_id': ident, 'publication_number': row['publication_number'],
                         'provider': provider, 'source_url': row['url'], 'sha256': digest,
-                        'text': raw, 'scope': doc['scope'], 'provenance': 'host_supplied',
+                        'text': raw, 'scope': doc['scope'], 'provenance': 'externally_supplied',
                         'source_authenticity_verified': False,
                         'uncited_fact_ids': sorted(set(row['fact_ids']) - {f for c in local for f in c['fact_ids']})})
     chart = []

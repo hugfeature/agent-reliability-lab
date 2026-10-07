@@ -125,12 +125,22 @@ CSV 一行一个用例，字段和值写在 `data`，操作写在 `steps`，列�
 
 阅读 [执行契约与边界](docs/execution-contract.md)、[模拟输入约定](docs/input-format.md)、[数据边界](docs/data-boundary.md) 和 [首版验证记录](docs/verification.md)。
 
-## DeepSeek Harness 专利插件
+## 项目自己的工具执行入口
 
-[本地插件](plugins/dsh-patent/README.md)已注册review、search_prepare、fetch_publication和search_import四个工具，复用Python领域能力，不嵌套原Harness调度循环。支持材料、检索记录与内联来源快照；完整真实模型端到端尚待验证。
+借鉴DeepSeek Harness的工具契约、日志与生命周期设计；项目独立运行，无DeepSeek宿主、Cordis或dsh-tools依赖。四个专利工具由共享Harness入口管理：输入/输出校验、工具范围与联网权限、总调用数与截止时间、重复调用抑制、取消及进程清理。
 
-专利插件已增加CNIPA优先的宿主检索接入、公开镜像正文读取、内联快照及逐特征引文表；见[检索适配说明](docs/patent-search-adapters.md)。重放并导出Word：`python scripts/demo_patent_search.py --out out/patent-search`。
+```bash
+python -m arl tools list
+python -m arl tools run examples/tools/patent-prepare.json --out runs/tool-prepare
+python -m arl tools inspect runs/tool-prepare
+python scripts/demo_patent_search.py --out runs/patent-search
+python scripts/demo_patent_search.py --out runs/patent-search-strict --policy strict
+```
+
+输出目录必须新建。Strict示例退出2，调用状态COMPLETED、领域门禁BLOCKED；保留可审阅草稿，不自动重试。每次调用保存JSON、Markdown、可用时的Word和哈希清单；会话保存事件日志和状态汇总。上面的检索示例是既有公开观察重放，没有执行新的联网查询。
+
+详见[执行契约与使用](docs/tool-runtime.md)、[借鉴来源及取舍](docs/deepseek-reference.md)、[专利检索适配](docs/patent-search-adapters.md)。
 
 ## 下一步计划
 
-[项目计划与完成标准](docs/roadmap.md)持续记录状态、优先级和阻塞。当前优先：用一个独立模拟案例跑完整DeepSeek宿主调用、保存产物并导出Word；再推进中国专利实际检索与检索质量评估。每批完成后同步更新计划，并在交付说明中给出下一步。
+[项目计划与完成标准](docs/roadmap.md)持续更新。下一项：把用例与UI能力接到同一工具契约，保留Direct/Strict、Fast/Reliable策略及原有失败证据；随后补专利检索与引文质量评估集，再开展统一模型实验。

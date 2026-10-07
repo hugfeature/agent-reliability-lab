@@ -52,4 +52,4 @@ python -m arl run examples/patent/casefile/complete.json --out runs/patent-stric
 
 2026-10-05已针对模拟候选执行一轮[公开专利初步检索](../research/patent/2026-10-05/README.md)，保存5件选读文献及逐特征比较。此记录含真实公开文献元数据，不是模拟检索结果。现在可通过 `--search-record` 显式导入；自动联网检索尚未实现。详见[检索记录导入与深入评审](patent-research-import.md)。
 
-宿主联网检索、来源归一化和逐特征引文对照已接入专利插件；契约与示例见[检索适配](patent-search-adapters.md)。使用Word导出时保留草稿状态，技术事实与保护重点仍须通过原材料保全校验。
+外部检索观察、来源归一化和逐特征引文对照已接入项目工具入口；契约与示例见[检索适配](patent-search-adapters.md)。使用Word导出时保留草稿状态，技术事实与保护重点仍须通过原材料保全校验。

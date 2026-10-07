@@ -92,4 +92,4 @@ CNIPA入口的当前环境访问超时，未获得官方查询结果；插件直
 
 新增输入范围、跨领域/非模拟拒绝、UI策略冲突、内联HTML必填、Reliable拒绝CSS、调用者fixture路径不读取、工作产物预算与三领域权限检查。实际固定测试工作进程的脱离进程组后代也已验证清理。Linux归属扫描支持PID命名空间映射；没有把进程组单独当作Chromium清理证明。
 
-本地Playwright 1.62.1可加载，Chromium headless shell下载返回无效ZIP，未取得本地真实浏览器成功证据。浏览器CI已扩展为原3场景、工具4种策略场景及真实浏览器取消/超时2场景；取得实际CI结果后补录。中断时保留部分actions与清单，不能宣称trace完整或领域通过。无真实模型、真实网站、公司材料或新增专利联网检索。
+本地Playwright 1.62.1可加载，Chromium headless shell下载返回无效ZIP，未取得本地真实浏览器成功证据。实现提交4603ece的[CI运行37554020794](https://github.com/hugfeature/agent-reliability-lab/actions/runs/37554020794)已实际完成，Python 3.11/3.12及浏览器任务均success。已读取浏览器任务日志：原3场景、工具4种策略场景、真实浏览器取消/超时2场景全部通过。取消输出CANCELLED、超时输出TIMED_OUT，归属工作进程和Chromium后代无存活，已写出的actions在清单中保留。中断时保留部分actions与清单，不能宣称trace完整或领域通过。无真实模型、真实网站、公司材料或新增专利联网检索。

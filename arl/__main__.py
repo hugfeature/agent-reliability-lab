@@ -53,6 +53,8 @@ def main():
     execute.add_argument("--allow-tool", action="append", default=None, help="restrict tool scope (repeatable)")
     inspect = actions.add_parser("inspect", help="derive states from saved events; never reexecute")
     inspect.add_argument("directory", type=Path)
+    from .domains import optimistic_lock
+    optimistic_lock.add_cli(commands, add_execution_options)
     args = parser.parse_args()
     try:
         if args.command == "tools":
@@ -93,7 +95,9 @@ def main():
         if args.command == "run" and args.source_evidence is not None and args.search_record is None:
             parser.error("--source-evidence requires --search-record")
         policy = Policy(args.policy, args.max_steps, args.max_seconds, args.max_retries)
-        if args.command == "audit-ui":
+        if args.command == "locks":
+            result = optimistic_lock.execute(args, policy)
+        elif args.command == "audit-ui":
             from .domains.ui_acceptance import replay
             result = replay(args.bundle, args.run_id, args.out, policy, args.receipt_sha256)
         elif args.command == "ingest":

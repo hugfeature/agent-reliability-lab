@@ -1,0 +1,10 @@
+[
+  {
+    "id": "5b7a7cc4c938bade50f7999446c863f188a9d8a16572e2c420568a972d8571e8",
+    "refs": [
+      "batch/import.sql#L1",
+      "requirements/sheet.csv#L2"
+    ],
+    "hypothesis": "导入更新未见版本推进。请独立回查已有页面能否覆盖本次变更，并确认是否存在触发器。"
+  }
+]

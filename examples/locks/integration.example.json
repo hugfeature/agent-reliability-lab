@@ -1,0 +1,20 @@
+{
+  "schema_version": "1",
+  "task_id": "local-pilot",
+  "domain": "optimistic_lock",
+  "data_origin": "local",
+  "sources": {
+    "requirements": {"kind":"prd","path":"<relative-prd-or-jsonl-folder>","module":"pilot","service":"docs"},
+    "page": {"kind":"web","path":"<relative-frontend-folder>","module":"pilot","service":"web"},
+    "sourceA": {"kind":"back","path":"<relative-service-a-folder>","module":"pilot","service":"editor"},
+    "sourceB": {"kind":"back","path":"<relative-service-b-folder>","module":"transfer","service":"batch"},
+    "base": {"kind":"shared","path":"<relative-shared-component-folder>","module":"shared","service":"common"}
+  },
+  "objects": {"record":["<table-name>","<entity-name>","<business-alias>"]},
+  "actions": {"edit":["修改","编辑","save"],"import":["导入","batch"],"approve":["审批"]},
+  "bindings": {},
+  "policies": [],
+  "expected_writes": [],
+  "context_chars": 3200,
+  "pair_limit": 500
+}

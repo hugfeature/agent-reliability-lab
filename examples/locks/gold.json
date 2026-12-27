@@ -1,0 +1,18 @@
+{
+  "writes": {
+    "batch/import.sql#L1": "risk",
+    "editor/edit.sql#L1": "guard_hint",
+    "editor/consume.sql#L1": "alternative",
+    "editor/SupplyArchive.java#L3": "unknown"
+  },
+  "trials": [
+    ["batch/import.sql#L1", "batch/import.sql#L1", "OVERWRITE"],
+    ["batch/import.sql#L1", "editor/edit.sql#L1", "OVERWRITE"],
+    ["editor/edit.sql#L1", "batch/import.sql#L1", "OVERWRITE"],
+    ["editor/edit.sql#L1", "editor/edit.sql#L1", "STALE_REJECTED"],
+    ["editor/SupplyArchive.java#L3", "editor/SupplyArchive.java#L3", "NOT_RUN"],
+    ["editor/SupplyArchive.java#L3", "editor/consume.sql#L1", "NOT_RUN"],
+    ["editor/consume.sql#L1", "editor/SupplyArchive.java#L3", "NOT_RUN"],
+    ["editor/consume.sql#L1", "editor/consume.sql#L1", "NOT_RUN"]
+  ]
+}

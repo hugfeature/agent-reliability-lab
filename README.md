@@ -1,6 +1,14 @@
 # agent-reliability-lab
 
-把泛化的工程方法落到一个可运行、可检查失败证据的实验仓库。测试设计、错误码检查、UI 执行和专利交底材料流程复用同一个 Harness，分别保留独立的领域契约。
+把泛化的工程方法落到一个可运行、可检查失败证据的实验仓库。测试设计、错误码检查、乐观锁检查、UI 执行和专利交底材料流程复用同一个 Harness，分别保留独立的领域契约。
+
+**乐观锁检查**　编辑通过版本校验，为什么仍会覆盖导入结果？[运行与复现](docs/optimistic-lock.md) · [Skill](skills/optimistic-lock-audit/SKILL.md) · [私有接入与验收](docs/lock-integration.md) · [配置模板](examples/locks/integration.example.json)
+
+```bash
+python scripts/evaluate_locks.py --out runs/lock-eval
+```
+
+打开 `runs/lock-eval/locks.md`。四个展品卡组合中三个复现覆盖，一个拒绝过期写入。另有四个组合保留未运行。评测脚本返回 0，故障样例的领域 Gate 为 BLOCKED。仅在本地内存库验证合成 SQL。
 
 **错误码检查已接入。** [项目实施手册](docs/errorcode-implementation.md) · [运行与故障复现](docs/errorcode-workflow.md) · [Skill](skills/errorcode-check/SKILL.md) · [私有接入占位清单](examples/errorcodes/integration.example.json)。支持模拟 PRD、前后端索引、用例对账、跨单据前提、增量分批与回执核对。
 

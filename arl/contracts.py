@@ -68,5 +68,8 @@ def validate_envelope(task: Any):
     require(task.get("schema_version") == "1", "schema_version must be 1")
     require(isinstance(task.get("task_id"), str) and bool(task["task_id"].strip()),
             "task_id is required")
+    if task.get("domain") == "optimistic_lock":
+        require(task.get("data_origin") in ("local", "synthetic"), "lock audit needs an explicit origin")
+        return
     require(task.get("data_origin") == "synthetic", "this demo accepts synthetic data only")
     require(task.get("domain") in {"testcases", "ui", "patent", "errorcodes"}, "unsupported domain")

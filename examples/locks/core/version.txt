@@ -1,0 +1,1 @@
+Synthetic fixture. Application middleware and triggers are not modeled.

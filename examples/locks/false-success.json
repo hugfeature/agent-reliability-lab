@@ -1,0 +1,50 @@
+{
+  "snapshot": "f5846933419af129c6620788729e90b6d45a2dbd767330b69488d89745f41d69",
+  "observations": [
+    {
+      "first": "editor/edit.sql#L1",
+      "stale": "editor/edit.sql#L1",
+      "trace": {
+        "initial_a": {
+          "id": 7,
+          "amount": 120,
+          "version": 4
+        },
+        "initial_b": {
+          "id": 7,
+          "amount": 120,
+          "version": 4
+        },
+        "a": {
+          "sent": {
+            "id": 7,
+            "amount": 180,
+            "version": 4
+          },
+          "status": "accepted",
+          "rows": 1,
+          "readback": {
+            "id": 7,
+            "amount": 180,
+            "version": 5
+          }
+        },
+        "b": {
+          "sent": {
+            "id": 7,
+            "amount": 240,
+            "version": 4
+          },
+          "status": "accepted",
+          "rows": 0,
+          "readback": {
+            "id": 7,
+            "amount": 180,
+            "version": 5
+          }
+        }
+      },
+      "evidence_id": "demo-accepted-zero"
+    }
+  ]
+}

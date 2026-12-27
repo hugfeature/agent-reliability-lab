@@ -1,0 +1,24 @@
+{
+  "schema_version": "1",
+  "task_id": "museum-workshop",
+  "domain": "optimistic_lock",
+  "data_origin": "synthetic",
+  "sources": {
+    "requirements": {"kind":"prd", "path":"prd", "module":"catalog", "service":"docs"},
+    "ui": {"kind":"web", "path":"web", "module":"catalog", "service":"console"},
+    "editor": {"kind":"back", "path":"editor", "module":"catalog", "service":"edit"},
+    "batch": {"kind":"back", "path":"bulk", "module":"exchange", "service":"ingest"},
+    "common": {"kind":"shared", "path":"core", "module":"shared", "service":"persistence"}
+  },
+  "objects": {"exhibit":["展品卡","exhibit_cards"], "supply":["颜料箱","pigments"]},
+  "actions": {"edit":["编辑","修改"], "import":["导入"], "consume":["领用"], "archive":["归档"]},
+  "policies": [
+    {"object":"exhibit","action":"edit","tier":"P1","expect":"reject","ref":"requirements/edit.md#L2"},
+    {"object":"exhibit","action":"import","tier":"P2","expect":"reject","ref":"demo-review-01"}
+  ],
+  "expected_writes": [
+    "batch/import.sql#L1", "editor/edit.sql#L1", "editor/consume.sql#L1", "editor/SupplyArchive.java#L3"
+  ],
+  "context_chars": 2400,
+  "pair_limit": 50
+}

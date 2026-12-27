@@ -1,6 +1,6 @@
 # 运行错误码检查
 
-[电脑端实施任务](errorcode-agent-handoff.md) · [实施手册](errorcode-implementation.md) · [Skill](../skills/errorcode-check/SKILL.md) · [模拟输入](../examples/errorcodes/) · [回归测试](../tests/test_errorcodes.py)
+[首版快速交付](errorcode-agent-handoff.md) · [完整专项](errorcode-full-handoff.md) · [实施手册](errorcode-implementation.md) · [Skill](../skills/errorcode-check/SKILL.md) · [模拟输入](../examples/errorcodes/) · [回归测试](../tests/test_errorcodes.py)
 
 使用 Python 3.11+ 标准库，从仓库根目录运行。所有示例各用新的输出目录。不会访问业务系统或调用模型。只有下文指定的页面实验需要浏览器。
 

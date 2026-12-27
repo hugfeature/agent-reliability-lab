@@ -10,7 +10,7 @@ python scripts/evaluate_locks.py --out runs/lock-eval
 
 打开 `runs/lock-eval/locks.md`。四个展品卡组合中三个复现覆盖，一个拒绝过期写入。另有四个组合保留未运行。评测脚本返回 0，故障样例的领域 Gate 为 BLOCKED。仅在本地内存库验证合成 SQL。
 
-**错误码检查**　[电脑端 Agent 从这里开始实施](docs/errorcode-agent-handoff.md) · [独立评估与复算](docs/errorcode-workflow.md#独立评估与复算) · [项目实施手册](docs/errorcode-implementation.md) · [运行与故障复现](docs/errorcode-workflow.md) · [Skill](skills/errorcode-check/SKILL.md) · [私有接入占位清单](examples/errorcodes/integration.example.json)。支持模拟 PRD、前后端索引、用例对账、跨单据前提、增量分批与回执核对。
+**错误码检查**　[首版快速交付 · 电脑端 Agent 直接执行](docs/errorcode-agent-handoff.md) · [完整专项](docs/errorcode-full-handoff.md) · [独立评估与复算](docs/errorcode-workflow.md#独立评估与复算) · [项目实施手册](docs/errorcode-implementation.md) · [运行与故障复现](docs/errorcode-workflow.md) · [Skill](skills/errorcode-check/SKILL.md) · [私有接入占位清单](examples/errorcodes/integration.example.json)。
 
 **AITest 独立验收实验**　探索记录声称十页全部测完，独立复算只确认进入三页，其中一页完成业务比对。用同一 Harness 复现虚报、重复访问和证据缺失。[项目实施手册](docs/aitest-acceptance.md) · [私有接入工作表](docs/aitest-site-template.md)
 
@@ -52,7 +52,13 @@ python scripts/verify.py
 
 ## 错误码检查
 
-[电脑端实施要求](docs/errorcode-agent-handoff.md)包含私有工程的审计顺序、反例、基线和独立验收。先在仓库根目录运行 `python scripts/evaluate_errorcodes.py --out runs/ec-eval`。检查 `score.json` 和 `checks/errorcodes.md`。21 个合成场景中，B03 与 B04 的码和提示相同，只有 B04 命中目标分支。B05 只核对 API，B09 缺少要求的页面证据。评分通过表示识别了预设差异，含故障的检查仍须阻断。
+**已有业务试用时**，将下面这句话交给能访问授权私有工程的电脑端 Agent。
+
+> 读取 hugfeature/agent-reliability-lab 主分支的 `docs/errorcode-agent-handoff.md`，按快速交付要求在当前私有工程处理已试用的错误码 Skill。直接修复、复测、整理交付物并报告证据，交付后停止，不启动完整专项。
+
+需要扩展到跨单据、模块或服务时，另行安排[完整实施与评估](docs/errorcode-full-handoff.md)。
+
+**公开仓库离线验证**　在仓库根目录运行 `python scripts/evaluate_errorcodes.py --out runs/ec-eval`。检查 `score.json` 和 `checks/errorcodes.md`。21 个合成场景中，B03 与 B04 的码和提示相同，只有 B04 命中目标分支。B05 只核对 API，B09 缺少要求的页面证据。评分通过表示识别了预设差异，含故障的检查仍须阻断。
 
 [异常转换和页面拦截实验](docs/errorcode-workflow.md)可复现合法换码、缺失映射、响应丢码、前端提前拒绝及页面提示正确却仍发出请求的情况。页面与后端分别计数。
 
@@ -182,4 +188,4 @@ python scripts/demo_patent_search.py --out runs/patent-search-strict --policy st
 
 ## 下一步计划
 
-[项目计划与完成标准](docs/roadmap.md)持续更新。五个领域共用执行契约，保留 Direct/Strict、Fast/Reliable 策略及失败证据。错误码检查下一步在私有环境做一条真实跨单据链和留出样本复核。UI 独立验收下一步为多操作与未知预期的迁移试验。专利方向继续补检索与引文质量评估集，区分程序一致性和人工复核的语义支持，随后开展统一模型实验。
+[项目计划与完成标准](docs/roadmap.md)持续更新。五个领域共用执行契约，保留 Direct/Strict、Fast/Reliable 策略及失败证据。错误码先按[快速交付执行单](docs/errorcode-agent-handoff.md)复核已有试用范围，跨单据扩展另排。UI 独立验收下一步为多操作与未知预期的迁移试验。专利方向继续补检索与引文质量评估集，区分程序一致性和人工复核的语义支持，随后开展统一模型实验。

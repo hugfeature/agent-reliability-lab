@@ -1,10 +1,12 @@
 # 错误码检查项目实施手册
 
+**已有试用版要交付时**，只执行[快速交付执行单](errorcode-agent-handoff.md)。下文是完整专项参考，跨单据试点、大样本基线和四周计划均不作为首版交付条件。
+
 目标是让测试人员从一批已生成的用例开始，知道每条错误码适用于什么条件、实际检查到哪一步、哪些结论能复核。按模块和服务接任务，按业务动作和触发条件做判断，按独立的规则清单验收。
 
 **先试一条有上游依赖的业务链。** 同一批输入由原有的人工配合 AI 流程和新流程各做一次。先测分段耗时和漏检，再决定投入文档解析、源码检索还是造数。单文档表现好是试点假设，尚无经过独立抽样的准确率。
 
-[电脑端 Agent 实施任务](errorcode-agent-handoff.md) · [独立评估与复算](errorcode-workflow.md#独立评估与复算) · [运行离线参考实现](errorcode-workflow.md) · [执行 Skill](../skills/errorcode-check/SKILL.md) · [私有接入清单](../examples/errorcodes/integration.example.json) · [验收用例](../tests/test_errorcodes.py)
+[完整专项实施任务](errorcode-full-handoff.md) · [独立评估与复算](errorcode-workflow.md#独立评估与复算) · [运行离线参考实现](errorcode-workflow.md) · [执行 Skill](../skills/errorcode-check/SKILL.md) · [私有接入清单](../examples/errorcodes/integration.example.json) · [验收用例](../tests/test_errorcodes.py)
 
 ## 1. 范围与交付
 

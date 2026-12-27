@@ -93,3 +93,17 @@ CNIPA入口的当前环境访问超时，未获得官方查询结果；插件直
 新增输入范围、跨领域/非模拟拒绝、UI策略冲突、内联HTML必填、Reliable拒绝CSS、调用者fixture路径不读取、工作产物预算与三领域权限检查。实际固定测试工作进程的脱离进程组后代也已验证清理。Linux归属扫描支持PID命名空间映射；没有把进程组单独当作Chromium清理证明。
 
 本地Playwright 1.62.1可加载，Chromium headless shell下载返回无效ZIP，未取得本地真实浏览器成功证据。实现提交4603ece的[CI运行37554020794](https://github.com/hugfeature/agent-reliability-lab/actions/runs/37554020794)已实际完成，Python 3.11/3.12及浏览器任务均success。已读取浏览器任务日志：原3场景、工具4种策略场景、真实浏览器取消/超时2场景全部通过。取消输出CANCELLED、超时输出TIMED_OUT，归属工作进程和Chromium后代无存活，已写出的actions在清单中保留。中断时保留部分actions与清单，不能宣称trace完整或领域通过。无真实模型、真实网站、公司材料或新增专利联网检索。
+
+## AITest 独立验收 · 2026-12-27
+
+[实施手册](aitest-acceptance.md)提供复算命令。首个实现提交 3bee72f 的[验证运行](https://github.com/hugfeature/agent-reliability-lab/actions/runs/52029442450)中，Python 3.11、3.12 及 Chromium 三项检查均通过。原有 9 个浏览器场景全部通过。[浏览器日志](https://github.com/hugfeature/agent-reliability-lab/actions/runs/52029442450/job/160872093003)还记录了以下真实浏览器操作，页面和服务为虚构应用。
+
+| 控制实验 | 访问页 | 有关联操作的页 | 已比对页 | Gate |
+| --- | --- | --- | --- | --- |
+| 五次访问并虚报十页 | 3 | 1 | 1 | DEGRADED |
+| 十页只打开 | 10 | 0 | 0 | DEGRADED |
+| 页面把 OPEN 显示为 CLOSED | 3 | 1 | 1 | BLOCKED |
+
+后续独立换数据发现，详情页为 S2，请求和回查均为 S1 时，首版会将三项都记为 1。已把页面、请求路径、请求对象及回查对象一同核对。新增两条 Python 回归，覆盖错单及同一详情模板内跳转至其他对象。修复后本地 187 项 Python 测试、17 个原离线场景和 8 个工具场景通过。浏览器脚本增加十页逐一比对和详情错单两组实验，两组结果以修复提交的 CI 为准。
+
+本地缺少 Chromium，已核对启动失败时回执为不完整且不生成正式覆盖报告。离线示例截图使用可辨识的测试字节。真实采集只覆盖 Chromium 对模拟应用执行的有限动作，没有访问外部站点或公司服务，未验证操作系统身份隔离。

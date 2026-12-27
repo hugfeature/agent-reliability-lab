@@ -91,6 +91,12 @@ def review(control, raw, run_id, receipt_sha256=None):
     return _summary(results, plan, run_id, unassigned, gaps)
 
 
+def _same_object(pattern, path, object_ref):
+    # Only :id denotes the record being checked. Other parameters can express parent scope.
+    return all(value == object_ref for part, value in zip(pattern.split('/'), path.split('/'))
+               if part == ':id')
+
+
 def _operations(events, view, p, origin, item, ref, gaps, raw):
     actions, requests, responses, used = {}, {}, {}, set()
     for e in events:
@@ -106,15 +112,17 @@ def _operations(events, view, p, origin, item, ref, gaps, raw):
             if e.get('action_seq') is None:  # preload, polling etc.
                 continue
             a = actions.get(e['action_seq'])
-            ops = [o for o in p.get('operations', []) if a and o['selector']==a.get('selector')
-                   and o['event']==a.get('event') and o['method']==e.get('method')
-                   and o['action_key']==e.get('action_key')
-                   and matches(o['endpoint'],route(e.get('url'),origin))]
             endpoint = route(e.get('url'), origin)
-            wrong_object = (len(ops) == 1 and ops[0]['endpoint'].endswith('/:id')
-                            and endpoint.split('/')[-1] != e.get('object_ref'))
-            if len(ops) != 1 or e.get('link') != 'observed' or wrong_object:
-                gaps.append([e['seq'],'请求与业务动作没有唯一可靠关联'])
+            ops = [o for o in p.get('operations', []) if a and o['selector'] == a.get('selector')
+                   and o['event'] == a.get('event') and o['method'] == e.get('method')
+                   and o['action_key'] == e.get('action_key') and matches(o['endpoint'], endpoint)]
+            if len(ops) != 1 or e.get('link') != 'observed':
+                gaps.append([e['seq'], '请求与业务动作没有唯一可靠关联'])
+                continue
+            obj = e.get('object_ref')
+            if (not _same_object(ops[0]['endpoint'], endpoint, obj)
+                    or not _same_object(p['route'], route(view['url'], origin), obj)):
+                gaps.append([e['seq'], '页面、请求与回查对象无法关联'])
                 continue
             item['operated'] = True
             item['operations'][ops[0]['action_key']]['requests'].append(e['seq'])

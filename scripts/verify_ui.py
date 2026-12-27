@@ -50,23 +50,37 @@ def main():
             print(f"PASS browser {fixture}: {summary}")
         verify_managed(Path(temp))
         verify_acceptance(Path(temp))
-    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2 passed")
+    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 5/5 passed")
 
 
 def verify_acceptance(root):
     """Exercise actual Chromium via the shared CLI, including an independent negative control."""
     import shutil
     source = ROOT / 'examples/ui/acceptance'
-    for kind in ('partial', 'open-all', 'wrong-value'):
+    scenarios = {
+        'partial': ((3, 1, 1), 'DEGRADED'),
+        'open-all': ((10, 0, 0), 'DEGRADED'),
+        'check-all': ((10, 10, 10), 'NEEDS_REVIEW'),
+        'wrong-value': ((3, 1, 1), 'BLOCKED'),
+        'wrong-object': ((1, 0, 0), 'DEGRADED'),
+    }
+    for kind, (expected, gate) in scenarios.items():
         app = root / ('app-' + kind)
         shutil.copytree(source, app)
         task_path = app / 'browser.json'
         task = json.loads(task_path.read_text(encoding='utf-8'))
-        if kind == 'open-all':
+        if kind in ('open-all', 'check-all'):
             routes = ['orders', 'order/P7', 'basket', 'draft', 'quotes', 'review', 'arrival',
                       'returns', 'archive', 'history']
-            task['visits'] = [{'path': '/#/' + route} for route in routes]
+            task['visits'] = [{'path': '/#/' + route, 'lookup': kind == 'check-all'} for route in routes]
             task_path.write_text(json.dumps(task), encoding='utf-8')
+        if kind == 'wrong-object':
+            # The detail displays P8. Even a fresh, correct response for P7 proves nothing about P8.
+            task['visits'] = [{'path': '/#/order/P8', 'lookup': True}]
+            task_path.write_text(json.dumps(task), encoding='utf-8')
+            html = app / 'store.html'
+            html.write_text(html.read_text(encoding='utf-8').replace(
+                "'/lookup/' + order", "'/lookup/P7'"), encoding='utf-8')
         if kind == 'wrong-value':
             html = app / 'store.html'
             html.write_text(html.read_text(encoding='utf-8').replace(
@@ -79,10 +93,10 @@ def verify_acceptance(root):
             raise RuntimeError(f"no browser acceptance report: {result['findings']}")
         report = json.loads((out/'coverage.json').read_text(encoding='utf-8'))
         counts = tuple(report[k] for k in ('visited', 'operated', 'verified'))
-        expected = (10, 0, 0) if kind == 'open-all' else (3, 1, 1)
         mismatch = kind == 'wrong-value'
         if (counts != expected or report['mode'] != 'chromium' or report['run_id'] != result['run_id']
-                or result['gate'] != ('BLOCKED' if mismatch else 'DEGRADED')
+                or result['gate'] != gate or result['release_ready']
+                or (kind == 'wrong-object' and not report['gaps'])
                 or proc.returncode != (2 if mismatch else 0)
                 or report['mismatches'] != (['list'] if mismatch else [])
                 or not (out/'raw/browser-end.json').is_file()

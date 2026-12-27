@@ -157,6 +157,20 @@ class Checks(TestCase):
         a.request(click)
         self.assertEqual(a.done()['operated'],0)
 
+    def test_detail_and_request_refer_to_different_objects(self):
+        a = self.lab
+        a.visit(1, obj='S2')
+        a.observe(a.request(a.act()))  # Response and independent read both say S1.
+        r = a.done()
+        self.assertEqual((r['visited'], r['operated'], r['verified']), (1, 0, 0))
+        self.assertIn('对象', r['gaps'][0][1])
+
+    def test_wrong_detail_after_redirect(self):
+        a = self.lab
+        a.visit(1, obj='S1', url=ORIGIN+'/screens/1/S2')
+        r = a.done()
+        self.assertEqual((r['visited'], r['pages'][0]['state']), (0, '证据不足'))
+
     def test_200_without_result(self):
         a = self.lab
         a.visit(1)

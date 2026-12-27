@@ -35,6 +35,13 @@ def main():
     audit.add_argument("--receipt-sha256", help="digest independently retained by the supervisor")
     audit.add_argument("--scope-sha256", help="original scope digest from plan-ui")
     add_execution_options(audit)
+    catalog_cmd = commands.add_parser("catalog-ui", help="read-only Books to Scrape control experiment")
+    mode = catalog_cmd.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--allow-network", action="store_true", help="read a fixed public demo website")
+    mode.add_argument("--replay", type=Path, help="offline review of a prior catalogue run")
+    catalog_cmd.add_argument("--run-id")
+    catalog_cmd.add_argument("--receipt-sha256")
+    add_execution_options(catalog_cmd)
     prepare_cmd = commands.add_parser("prepare", help="package synthetic Markdown for an external agent")
     prepare_cmd.add_argument("source", type=Path)
     prepare_cmd.add_argument("--task-id", required=True)
@@ -110,6 +117,10 @@ def main():
             else:
                 result = run(task, args.out, policy, stages=stages(args.scope_sha256),
                              base_dir=args.task.parent)
+        elif args.command == "catalog-ui":
+            from .acceptance.catalog import execute
+            result = execute(args.out, policy, allow_network=args.allow_network, replay=args.replay,
+                             run_id=args.run_id, receipt_sha256=args.receipt_sha256)
         elif args.command == "locks":
             result = optimistic_lock.execute(args, policy)
         elif args.command == "audit-ui":

@@ -99,6 +99,8 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
               "release_ready": False,
               "execution_mode": "proposal_validation" if "proposal-audit" in state.artifacts else "offline_synthetic",
               "findings": [asdict(f) for f in state.findings], "metrics": metrics}
+    if result["domain"] == "ui" and state.task.get("backend") == "catalog":
+        result["execution_mode"] = "public_browser" if result["task_id"] == "catalog-live" else "offline_public_replay"
     if result["domain"] == "optimistic_lock" and state.task.get("data_origin") == "local":
         result["execution_mode"] = "offline_local"
     for name, artifact in state.artifacts.items():

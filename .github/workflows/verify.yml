@@ -35,4 +35,6 @@ jobs:
           name: browser-evidence
           path: runs/browser-verification/
           retention-days: 7
-
+      - name: Explicit public catalogue check
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[verify-public-catalog]')
+        run: python scripts/verify_public_catalog.py --allow-network

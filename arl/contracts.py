@@ -71,5 +71,9 @@ def validate_envelope(task: Any):
     if task.get("domain") == "optimistic_lock":
         require(task.get("data_origin") in ("local", "synthetic"), "lock audit needs an explicit origin")
         return
+    if task.get("domain") == "ui" and task.get("backend") == "catalog":
+        require(task.get("data_origin") == "public_demo" and
+                task["task_id"] in ("catalog-live", "catalog-replay"), "invalid catalogue envelope")
+        return
     require(task.get("data_origin") == "synthetic", "this demo accepts synthetic data only")
     require(task.get("domain") in {"testcases", "ui", "patent", "errorcodes"}, "unsupported domain")

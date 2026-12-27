@@ -51,8 +51,27 @@ def main():
         verify_managed(Path(temp))
         verify_acceptance(Path(temp))
         verify_lending(Path(temp))
+        verify_catalog(Path(temp))
         verify_errorcodes(Path(temp))
-    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 6/6; lending 4/4; errorcode interception 3/3 passed")
+    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 6/6; lending 4/4; catalogue 1/1; errorcode interception 3/3 passed")
+
+
+def verify_catalog(root):
+    from arl.acceptance.catalog import plan, read_bundle
+    from arl.acceptance.ledger import digest, encode
+    sample = root/'catalog-fixture'
+    sample.mkdir()
+    rid = 'synthetic-catalog'
+    scope = encode(plan(rid, 'fixture'))
+    (sample/'plan.json').write_bytes(scope)
+    subprocess.run(['node', str(ROOT/'scripts/verify_catalog_ui.cjs'), str(sample)],
+                   cwd=ROOT, timeout=40, check=True)
+    pin = digest(scope + (sample/'observation.json').read_bytes())
+    result = read_bundle(sample, rid, pin, 'fixture')
+    if ((result['visits'], result['visited'], result['denominator']) != (4, 3, 10)
+            or not result['match'] or result['listing'] != '£19.80' or result['backend_verified']):
+        raise RuntimeError('unexpected catalogue evidence')
+    print('PASS independent catalogue fixture: 4 visits, 3 categories, matched UI price, offline')
 
 
 def verify_errorcodes(root):

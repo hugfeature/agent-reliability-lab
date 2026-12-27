@@ -31,7 +31,8 @@
 - 本地未安装 Chromium，实跑浏览器任务确认阻断且没有回退为合成模式。[首轮 CI](https://github.com/hugfeature/agent-reliability-lab/actions/runs/52029442450) 通过 Python 3.11、3.12 和真实 Chromium 的 12 个场景。随后新增同对象归属校验及两项浏览器对照，详见[验证记录](verification.md)。生产系统、真实自主探索和执行账号隔离未验证。[私有接入待确认项](aitest-site-template.md) 只列字段与验证办法。
 - 第二个虚构模块已接入。器材借用实验包含一页多动作、同接口操作区分、换单去重、未定义预期及动作自述对账。新增 14 项本地回归，280 项 Python 测试、17 个离线场景和 12 个工具场景通过。采购实验 5 组 Chromium 对照已通过，[CI 记录](https://github.com/hugfeature/agent-reliability-lab/actions/runs/52029635096)可查。借用实验另增加 4 组浏览器对照。
 - 2026-12-28 已接入事前范围登记、首次采集回执核对和带两个摘要的独立复算。新增 8 项回归，本地 316 项 Python 测试、17 个离线场景、12 个工具场景通过。上批 [CI](https://github.com/hugfeature/agent-reliability-lab/actions/runs/52079301807) 通过 21 个浏览器场景。本批新增连续点击、旧票据和日志改写对照，真实浏览器结果单列。参见[电脑端任务](aitest-agent-handoff.md)。
-- 下一项在公开的只读演示站点验证跨页面一致性。固定十个分类，四次跳转只应确认三个，错价与错对象不能算匹配。单列页面证据，禁止推断后端通过。真实试点仍需独立保管与拒写验证。
+- [496d1ce 的 CI](https://github.com/hugfeature/agent-reliability-lab/actions/runs/52188693230) 已通过两版 Python 与 22 个浏览器场景，包含重复点击、旧票据及原始日志改写对照。新增[公开目录采集与复算](aitest-catalog.md)。公开浏览器交互实测 4 次分类访问、3 个不同分类，列表和详情价格相符。新增 9 项离线测试，325 项 Python 回归、17 个离线场景及 12 个工具场景通过。公开页面不代表现场验收。
+- 下一项用同一 CLI 在 Chromium 跑完采集、复算和改写对照，预期 3/10、7 项缺口、原包复算一致且改写被拒。私有工程仍需检查执行身份拒写和首个只读业务回查。
 
 ## 原有三领域进度 · 2026-10-07
 

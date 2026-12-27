@@ -25,6 +25,11 @@ def main():
     runner.add_argument("--search-record", type=Path, help="import a bounded public patent search record")
     runner.add_argument("--source-evidence", type=Path, help="verify quotes against local patent snapshots")
     add_execution_options(runner)
+    audit = commands.add_parser("audit-ui", help="recompute sealed synthetic UI evidence without running a browser")
+    audit.add_argument("bundle", type=Path)
+    audit.add_argument("--run-id", required=True, help="original run identity from the supervisor")
+    audit.add_argument("--receipt-sha256", help="digest independently retained by the supervisor")
+    add_execution_options(audit)
     prepare_cmd = commands.add_parser("prepare", help="package synthetic Markdown for an external agent")
     prepare_cmd.add_argument("source", type=Path)
     prepare_cmd.add_argument("--task-id", required=True)
@@ -88,7 +93,10 @@ def main():
         if args.command == "run" and args.source_evidence is not None and args.search_record is None:
             parser.error("--source-evidence requires --search-record")
         policy = Policy(args.policy, args.max_steps, args.max_seconds, args.max_retries)
-        if args.command == "ingest":
+        if args.command == "audit-ui":
+            from .domains.ui_acceptance import replay
+            result = replay(args.bundle, args.run_id, args.out, policy, args.receipt_sha256)
+        elif args.command == "ingest":
             from .exchange import run_proposal
             result = run_proposal(args.request_dir, args.response, args.out, policy)
         elif args.search_record is not None:

@@ -1,0 +1,12 @@
+{
+  "schema_version": "1", "data_origin": "synthetic", "domain": "ui",
+  "backend": "acceptance", "task_id": "paper-boat-browser", "engine": "chromium",
+  "visits": [
+    {"path": "/#/orders", "lookup": true},
+    {"path": "/#/order/P7"},
+    {"path": "/#/order/P8"},
+    {"path": "/#/basket", "tab": "second"},
+    {"path": "/#/orders"}
+  ],
+  "claim": ["list", "item", "basket", "draft", "quotes", "review", "arrival", "returns", "archive", "history"]
+}

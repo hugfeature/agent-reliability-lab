@@ -52,6 +52,7 @@ class State:
     documents: dict[str, str] = field(default_factory=dict)
     output_dir: Path | None = None
     base_dir: Path = field(default_factory=Path.cwd)
+    run_id: str = ""
 
 
 Stage = tuple[str, Callable[[State], None]]

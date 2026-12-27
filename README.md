@@ -2,6 +2,14 @@
 
 把泛化的工程方法落到一个可运行、可检查失败证据的实验仓库。测试设计、UI 执行和专利交底材料流程复用同一个 Harness，分别保留独立的领域契约。
 
+**AITest 独立验收实验**　探索记录声称十页全部测完，独立复算只确认进入三页，其中一页完成业务比对。用同一 Harness 复现虚报、重复访问和证据缺失。[项目实施手册](docs/aitest-acceptance.md) · [私有接入工作表](docs/aitest-site-template.md)
+
+```bash
+python -m arl run examples/ui/acceptance/partial.json --out runs/partial
+```
+
+打开 `runs/partial/acceptance.md` 查看缺少证据的七页。默认使用合成事件。安装下方的 Playwright 与 Chromium 后，可用 `examples/ui/acceptance/browser.json` 实跑虚构应用。复算命令 `python -m arl audit-ui --help`。
+
 **0.3 新增：UI 浏览器执行与专利交底草稿。** UI 在本地模拟页面上执行真实浏览器操作，支持 Fast/Reliable；专利从有引用的结构化材料生成候选、检索计划和交底草稿。先完善领域流程，统一模型调用留待后续实验。
 
 **0.2 新增：Markdown → Agent 文件交接 → 引用校验 → 可评审用例。** 可以把打包后的请求交给已有 Claude/Codex 会话，回填 JSON 后由同一个 Harness 校验。仓库不启动或连接外部 Agent，示例附有固定参考响应，可直接离线复现。
@@ -147,4 +155,4 @@ python scripts/demo_patent_search.py --out runs/patent-search-strict --policy st
 
 ## 下一步计划
 
-[项目计划与完成标准](docs/roadmap.md)持续更新。下一项：补专利检索与引文质量评估集，区分程序一致性和人工复核的语义支持；随后再开展统一模型实验。三领域已接到同一契约，保留Direct/Strict、Fast/Reliable策略及失败证据。
+[项目计划与完成标准](docs/roadmap.md)持续更新。UI 独立验收下一步为多操作与未知预期的迁移试验。专利方向继续补检索与引文质量评估集，区分程序一致性和人工复核的语义支持；随后再开展统一模型实验。三领域已接到同一契约，保留Direct/Strict、Fast/Reliable策略及失败证据。

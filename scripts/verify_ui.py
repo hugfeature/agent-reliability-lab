@@ -49,7 +49,46 @@ def main():
                 raise RuntimeError("Browser evidence missing from manifest")
             print(f"PASS browser {fixture}: {summary}")
         verify_managed(Path(temp))
+        verify_acceptance(Path(temp))
     print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2 passed")
+
+
+def verify_acceptance(root):
+    """Exercise actual Chromium via the shared CLI, including an independent negative control."""
+    import shutil
+    source = ROOT / 'examples/ui/acceptance'
+    for kind in ('partial', 'open-all', 'wrong-value'):
+        app = root / ('app-' + kind)
+        shutil.copytree(source, app)
+        task_path = app / 'browser.json'
+        task = json.loads(task_path.read_text(encoding='utf-8'))
+        if kind == 'open-all':
+            routes = ['orders', 'order/P7', 'basket', 'draft', 'quotes', 'review', 'arrival',
+                      'returns', 'archive', 'history']
+            task['visits'] = [{'path': '/#/' + route} for route in routes]
+            task_path.write_text(json.dumps(task), encoding='utf-8')
+        if kind == 'wrong-value':
+            html = app / 'store.html'
+            html.write_text(html.read_text(encoding='utf-8').replace(
+                'result.textContent = row.status;', "result.textContent = 'CLOSED';"), encoding='utf-8')
+        out = root / ('acceptance-' + kind)
+        proc = subprocess.run([sys.executable, '-m', 'arl', 'run', str(task_path), '--out', str(out)],
+                              cwd=ROOT, timeout=45)
+        result = json.loads((out/'result.json').read_text(encoding='utf-8'))
+        if not (out/'coverage.json').exists():
+            raise RuntimeError(f"no browser acceptance report: {result['findings']}")
+        report = json.loads((out/'coverage.json').read_text(encoding='utf-8'))
+        counts = tuple(report[k] for k in ('visited', 'operated', 'verified'))
+        expected = (10, 0, 0) if kind == 'open-all' else (3, 1, 1)
+        mismatch = kind == 'wrong-value'
+        if (counts != expected or report['mode'] != 'chromium' or report['run_id'] != result['run_id']
+                or result['gate'] != ('BLOCKED' if mismatch else 'DEGRADED')
+                or proc.returncode != (2 if mismatch else 0)
+                or report['mismatches'] != (['list'] if mismatch else [])
+                or not (out/'raw/browser-end.json').is_file()
+                or not all(p.stat().st_size > 500 for p in (out/'raw/shots').glob('*.png'))):
+            raise RuntimeError(f"unexpected Chromium acceptance result: {counts}, {result}")
+        print(f"PASS browser independent review {kind}: {counts}, {result['gate']}")
 
 
 def verify_managed(root):

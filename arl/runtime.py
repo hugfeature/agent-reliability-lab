@@ -24,7 +24,7 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
     """Never overwrite a previous run. Time limits are checked between stages."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    state = State(task, policy)
+    state = State(task, policy, run_id=str(uuid.uuid4()))
     state.output_dir = output.resolve()
     state.base_dir = Path(base_dir or Path.cwd()).resolve()
     started = clock()
@@ -91,7 +91,7 @@ def run(task, output: Path, policy: Policy = Policy(), *, clock=time.monotonic,
     metrics["elapsed_seconds"] = round(clock() - started, 6)
     metrics["gate_rejections"] = sum(e["decision"] == Gate.BLOCKED.value for e in events)
     draft = "NEEDS_CLARIFICATION" if state.findings else "DRAFT"
-    result = {"schema_version": "1", "run_id": str(uuid.uuid4()),
+    result = {"schema_version": "1", "run_id": state.run_id,
               "task_id": state.task.get("task_id") if isinstance(state.task, dict) else None,
               "domain": state.task.get("domain") if isinstance(state.task, dict) else None,
               "policy": asdict(policy), "gate": gate.value,

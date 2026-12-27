@@ -35,6 +35,9 @@ def validate(state):
 
 def stages(task=None):
     backend = (task or {}).get("backend", "simulated")
+    if backend == "acceptance":
+        from .ui_acceptance import stages as acceptance_stages
+        return acceptance_stages()
     require(backend in {"simulated", "browser"}, "unsupported UI backend")
     if backend == "browser":
         from .ui_browser import stages as browser_stages

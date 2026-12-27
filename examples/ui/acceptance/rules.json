@@ -1,0 +1,10 @@
+{
+  "id": "RULE-7",
+  "description": "纸船工坊样例中，在任一页面查询 P7，状态应为 OPEN。其他单号未指定预期。",
+  "event": "click",
+  "selector": "lookup",
+  "action_key": "lookup",
+  "method": "GET",
+  "endpoint": "/lookup/:id",
+  "check": {"via": "ui", "field": "status", "object_ref": "P7", "expected": "OPEN"}
+}

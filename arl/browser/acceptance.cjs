@@ -9,6 +9,7 @@ const out = process.argv[3];
 const origin = 'https://paper-boat.invalid';
 const log = path.join(out, 'browser.jsonl');
 const hash = crypto.createHash('sha256');
+const consumed = new Set();
 let seq = 0;
 
 function emit(kind, step, fields) {
@@ -69,7 +70,14 @@ async function interact(page, panels, step, key) {
   const ticket = await button.getAttribute('data-ticket');
   const selector = await button.getAttribute('data-action');
   if (!ticket || !selector) throw new Error('unbound interaction');
-  // Match a per-render correlation token, not the nearest HTTP 200 in time.
+  const output = panels.locator('output');
+  if (consumed.has(ticket) || (await output.getAttribute('data-ticket')) === ticket) {
+    const error = new Error('reused correlation token');
+    error.name = 'StaleTicket';
+    throw error;
+  }
+  consumed.add(ticket);
+  // Each click must produce a fresh output for this response only.
   const [response] = await Promise.all([
     page.waitForResponse(r => r.request().headers()['x-ticket'] === ticket),
     button.click()
@@ -82,10 +90,10 @@ async function interact(page, panels, step, key) {
   });
   emit('response', step, {request_seq, status: response.status()});
   await page.waitForFunction(t => document.querySelector('section:not([hidden]) output')?.dataset.ticket === t, ticket);
-  const output = panels.locator('output');
   const projection = {run_id, request_seq, object_ref: await output.getAttribute('data-object'),
                       field: (await output.getAttribute('data-field')) || 'status',
                       via: 'ui', value: await output.innerText()};
+  if (await output.getAttribute('data-ticket') !== ticket) throw new Error('output changed during observation');
   emit('observe', step, {...projection, fresh: true, projection});
 }
 

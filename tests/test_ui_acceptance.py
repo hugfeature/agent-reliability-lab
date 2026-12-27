@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from arl.contracts import Policy
-from arl.domains.ui_acceptance import replay
+from arl.domains.ui_acceptance import register, replay, stages
 from arl.input import load_json
 from arl.runtime import run
 
@@ -61,7 +61,9 @@ class AcceptancePipeline(unittest.TestCase):
     def test_full_run_still_requires_human(self):
         self.all_pages(True)
         self.task['claim'] = 'untrusted'
-        result = self.execute('strict')
+        register(self.task, self.root/'plan', Policy(), self.base)
+        pin = load_json(self.root/'plan/registration.json')['scope_sha256']
+        result = run(self.task, self.output, Policy('strict'), base_dir=self.base, stages=stages(pin))
         self.assertEqual(result['gate'], 'NEEDS_REVIEW')
         self.assertFalse(result['release_ready'])
         self.assertFalse(load_json(self.output/'review.json')['isolation_verified'])

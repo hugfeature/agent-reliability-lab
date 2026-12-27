@@ -2,14 +2,18 @@
 
 一个探索任务声称访问了十页。验收方只拿本轮开始前确定的业务范围、平台采集的事件和独立保管的回执，能否指出真正进入了哪几页，哪些动作触发了请求，哪些结果有证据支持？
 
-**先跑控制实验，再评估正常探索。** 这个仓库提供可运行的合成实验和适配边界。现场执行仍由原有探索系统负责。这里没有生产账号、业务系统连接、自主决策模型或公司代码。
+电脑端可从[接入任务](aitest-agent-handoff.md)开始。**先跑控制实验，再评估正常探索。** 这个仓库提供可运行的合成实验和适配边界。现场执行仍由原有探索系统负责。这里没有生产账号、业务系统连接、自主决策模型或公司代码。
 
 ## 1. 五分钟复现
 
 在仓库根目录使用 Python 3.11+。每个输出目录只能用一次。
 
 ```bash
-python -m arl run examples/ui/acceptance/partial.json --out runs/partial
+TASK=examples/ui/acceptance/partial.json
+python -m arl plan-ui "$TASK" --out runs/registration
+cat runs/registration/scope-review.md
+SCOPE=$(python -c 'import json; print(json.load(open("runs/registration/registration.json"))["scope_sha256"])')
+python -m arl run "$TASK" --scope-sha256 "$SCOPE" --out runs/partial
 python scripts/verify.py
 ```
 
@@ -27,24 +31,31 @@ python scripts/verify.py
 ```bash
 npm ci --ignore-scripts
 npx playwright install chromium --only-shell
-python -m arl run examples/ui/acceptance/browser.json --out runs/browser-partial
+TASK=examples/ui/acceptance/browser.json
+python -m arl plan-ui "$TASK" --out runs/browser-registration
+BROWSER_SCOPE=$(python -c 'import json; print(json.load(open("runs/browser-registration/registration.json"))["scope_sha256"])')
+python -m arl run "$TASK" --scope-sha256 "$BROWSER_SCOPE" --out runs/browser-partial
 python scripts/verify_ui.py --out runs/browser-matrix
 ```
 
-浏览器矩阵另有四组对照。打开全部页面但不操作时，访问 100%，比对 0 页。十页都查 P7 并符合预期时，仍需人审。故意把 OPEN 显示为 CLOSED 时，保留差异并阻断。详情页为 P8、请求和回查却都是 P7 时，只确认进入页面。浏览器缺失或异常时不切换为模拟引擎。
+浏览器矩阵另有五组对照。同页连续查询需要两条独立回查，复用旧票据则中断采集。打开全部页面但不操作时，访问 100%，比对 0 页。十页都查 P7 并符合预期时，仍需人审。故意把 OPEN 显示为 CLOSED 时，保留差异并阻断。详情页为 P8、请求和回查却都是 P7 时，只确认进入页面。浏览器缺失或异常时不切换为模拟引擎。
 
-### 独立复算
+### 事前登记与独立复算
+
+`plan-ui` 只生成待复核范围，不导航，不批准。比较清单、控件、规则和来源后，验收方在执行身份不能改写的位置另存范围摘要。摘要绑定模式、页面源码、规则、环境、角色和操作映射，排除每轮生成的 ID。访问顺序与自述不改变分母。两份来源同时删掉动作，即使彼此一致，仍须匹配原登记。相同情况下重新登记一份更小的范围会破坏该约束。首次登记本身是否完整，仍需独立盘点。
+
+首次核对使用采集器在写入回执时保留的内存摘要。Chromium 模式还核验原始观察日志、末尾回执及转换后的事件。旧版 Chromium 包缺少这项绑定时须重新采集，不补签历史记录。
 
 验收方从任务调度记录取得本轮 ID 和采集结束时另存的回执摘要。下方为本机演练，直接从首次输出读取两项。实际部署应由与执行账号隔离的存储提供这两项。复算在新目录写自己的结果，不启动浏览器，不从原先的报告、任务结论或模型自述取数。
 
 ```bash
 RID=$(python -c 'import json; print(json.load(open("runs/partial/result.json"))["run_id"])')
-PIN=$(python -c 'import json; print(json.load(open("runs/partial/review.json"))["receipt_sha256"])')
-python -m arl audit-ui runs/partial --run-id "$RID" --receipt-sha256 "$PIN" --out runs/review
+PIN=$(python -c 'import json; print(json.load(open("runs/partial/capture-receipt.json"))["receipt_sha256"])')
+python -m arl audit-ui runs/partial --scope-sha256 "$SCOPE" --run-id "$RID" --receipt-sha256 "$PIN" --out runs/review
 python -c 'from pathlib import Path; assert Path("runs/partial/coverage.json").read_bytes() == Path("runs/review/coverage.json").read_bytes()'
 ```
 
-新一次评审有独立的运行 ID，coverage.json 内保留原采集 ID。省略摘要可做本地一致性检查，review.json 中 pinned 为 false。同一账号能够重写全部文件时，哈希无法证明记录来源。即便摘要匹配，也无法证明采集端没有漏记。
+新一次评审有独立的运行 ID，coverage.json 内保留原采集 ID。review.json 中 scope_pinned 表示已匹配事前范围，pinned 表示复算时提供了外部回执摘要。执行缺范围摘要、复算缺任何一项摘要时，Direct 至少降级，Strict 阻断。任务内自报的摘要无效。摘要不符直接阻断。同一账号能够重写全部文件时，哈希无法证明记录来源。即便摘要匹配，也无法证明采集端没有漏记。
 
 ## 2. 数据责任与执行顺序
 
@@ -72,7 +83,7 @@ flowchart TD
 | 判定 | [audit.py](../arl/acceptance/audit.py) 验证来源、页面、证据摘要和事件归属，关联操作，逐项核对预期。 | coverage.json |
 | 门禁与差异 | [ui_acceptance.py](../arl/domains/ui_acceptance.py) 将差异交给共享 Harness。最后才读取可选的 claim。 | acceptance.md、claim-diff.json、review.json、result.json、manifest.json |
 
-该入口使用 `domain=ui` 和 `backend=acceptance`。保留原有 simulated、browser 和已有工具契约。新功能从 `arl run` 或 `arl audit-ui` 使用，没有新增宿主或 Agent 循环。
+该入口使用 `domain=ui` 和 `backend=acceptance`。保留原有 simulated、browser 和已有工具契约。使用 `arl plan-ui`、`arl run` 和 `arl audit-ui`，没有新增宿主或 Agent 循环。
 
 ### 事件合同
 
@@ -88,7 +99,7 @@ flowchart TD
 | observe | 关联请求、对象、来源、字段、读数、新鲜性和独立回查投影 | 上轮数据、其他单据、缺少预期、过期副本 |
 | error | 错误类别及是否阻断 | 重试成功不能删除旧错误 |
 
-路由和请求路径中的 `:id` 表示正在核验的业务对象，必须与请求及回查对象一致。多层父级参数要另外命名。浏览器例子通过应用内每次渲染产生的票据关联点击、请求和输出，只在 UI 读取该次查询更新的值。浏览器端的 action、request 和 response 是观察成功后按因果顺序记录的，时间字段不能用作接口性能指标。正式系统未提供票据时要在工具层建立可证明的关联，无法建立就降级。
+路由和请求路径中的 `:id` 表示正在核验的业务对象，必须与请求及回查对象一致。多层父级参数要另外命名。浏览器例子通过应用内每次点击轮换的票据关联点击、请求和输出，只在 UI 读取该次查询更新的值。浏览器端的 action、request 和 response 是观察成功后按因果顺序记录的，时间字段不能用作接口性能指标。正式系统未提供票据时要在工具层建立可证明的关联，无法建立就降级。
 
 ### 指标与失败处理
 
@@ -107,7 +118,7 @@ python -m arl run examples/ui/lending/partial.json --out runs/lending
 python -m arl run examples/ui/lending/browser.json --out runs/lending-browser
 ```
 
-第一条可完全离线运行，第二条依赖 Chromium。报告的三个数字是 **2/2 页访问、3/4 个操作触发、2/4 个操作完成比对**。每页都至少比对了一次。仅看页面数会漏掉下面两项。
+这两条快速诊断命令省略登记，故均包含 UI_SCOPE_UNPINNED。正式复算先按上文用各自任务登记。第一条可完全离线运行，第二条依赖 Chromium。报告的三个数字是 **2/2 页访问、3/4 个操作触发、2/4 个操作完成比对**。每页都至少比对了一次。仅看页面数会漏掉下面两项。
 
 | 页面及动作 | 本轮证据 | 结论 |
 | --- | --- | --- |

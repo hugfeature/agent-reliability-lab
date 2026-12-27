@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 
 from arl.contracts import Policy
-from arl.domains.ui_acceptance import replay
+from arl.domains.ui_acceptance import register, replay, stages
 from arl.input import load_json
 from arl.runtime import run
 
@@ -21,9 +21,13 @@ class Lending(unittest.TestCase):
         self.task = load_json(self.base/'partial.json')
         self.rules = load_json(self.base/'rules.json')
 
-    def execute(self, gate='DEGRADED', policy='direct'):
+    def execute(self, gate='DEGRADED', policy='direct', *, pin=False):
         (self.base/'rules.json').write_text(json.dumps(self.rules), encoding='utf-8')
-        result = run(self.task, self.out, Policy(policy), base_dir=self.base)
+        pipeline = None
+        if pin:
+            register(self.task, self.base.parent/'plan', Policy(), self.base)
+            pipeline = stages(load_json(self.base.parent/'plan/registration.json')['scope_sha256'])
+        result = run(self.task, self.out, Policy(policy), base_dir=self.base, stages=pipeline)
         self.assertEqual(result['gate'], gate, result)
         self.assertFalse(result['release_ready'])
         return result
@@ -109,7 +113,7 @@ class Lending(unittest.TestCase):
         check.pop('unknown_reason')
         check['expected'] = '35'
         self.task['visits'][0]['actions'].append('location')
-        self.execute('NEEDS_REVIEW','strict')
+        self.execute('NEEDS_REVIEW', 'strict', pin=True)
         self.assertEqual(load_json(self.out/'coverage.json')['operation_coverage']['checked'], 4)
 
     def test_unknown_expectation_does_not_disguise_unexecuted_action(self):

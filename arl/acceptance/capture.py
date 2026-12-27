@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ..browser.process import bounded_process
 from ..contracts import require
-from ..input import load_json, parse_json
+from ..input import parse_json
 from .fixture import simulate
 from .inventory import source
 from .ledger import Recorder, bounded, digest, encode, matches
@@ -53,7 +53,8 @@ def chromium(rec, state, app, visits):
                                timeout=state.policy.max_seconds, env=env,
                                owned_group=env.get('ARL_OWNED_PROCESS_GROUP') == '1')
     require(code == 0, 'Chromium capture failed. Check Playwright installation and raw/browser-error.json')
-    receipt = load_json(rec.raw / 'browser-end.json')
+    end = bounded(rec.raw / 'browser-end.json', 8192)
+    receipt = parse_json(end.decode())
     data = bounded(rec.raw / 'browser.jsonl')
     require(receipt['run_id'] == state.run_id and receipt['sha256'] == digest(data)
             and receipt['count'] == data.count(b'\n') <= 1000, 'incomplete browser journal')
@@ -66,6 +67,7 @@ def chromium(rec, state, app, visits):
             entered.append((event['tab'], event['visit']))
         rec.record(**event)
     require(entered == [(v['tab'], str(i)) for i, v in enumerate(visits, 1)], 'missing browser navigation')
+    rec.info['browser_end_sha256'] = digest(end)
     state.artifacts['browser-receipt'] = receipt
 
 
@@ -86,4 +88,5 @@ def capture(state):
             simulate(rec, plan, visits)
         complete = True
     finally:
-        rec.finish(complete=complete)
+        state.artifacts['capture-receipt'] = dict(
+            run_id=state.run_id, receipt_sha256=rec.finish(complete=complete), complete=complete)

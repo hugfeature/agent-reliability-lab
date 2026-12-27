@@ -30,6 +30,11 @@ def encode(x):
     return (json.dumps(x, ensure_ascii=False, allow_nan=False, sort_keys=True) + "\n").encode()
 
 
+def scope_fingerprint(plan):
+    """The run identity is assigned after registration. All other frozen fields are bound."""
+    return digest(encode({key: value for key, value in plan.items() if key != 'run_id'}))
+
+
 def route(url, origin):
     """Match the entire path. Preserve hash routes. Never collapse an unknown origin."""
     if not string(url) or '\\' in url or any(c.isspace() for c in url):
@@ -158,8 +163,10 @@ class Recorder:
         self.fp.close()
         receipt = dict(self.info, end_ms=self.now(), count=self.n,
                        events_sha256=self.h.hexdigest(), complete=complete)
+        payload = encode(receipt)
         with (self.control/'receipt.json').open('xb') as out:
-            out.write(encode(receipt))
+            out.write(payload)
+        return digest(payload)
 
 
 def load(control, raw, run_id, receipt_sha256=None):
@@ -174,6 +181,13 @@ def load(control, raw, run_id, receipt_sha256=None):
     plan = validate(parse_json(plan_bytes.decode()))
     require(plan['run_id'] == run_id == rec['run_id'], '运行 ID 不符')
     require(rec['complete'] is True, '采集不完整，不能把未观察到当成未访问')
+    if plan['mode'] == 'chromium':
+        end = bounded(raw/'browser-end.json', 8192)
+        require(digest(end) == rec.get('browser_end_sha256'), 'browser receipt is missing or changed')
+        browser = parse_json(end.decode())
+        journal = bounded(raw/'browser.jsonl')
+        require(browser['run_id'] == run_id and browser['count'] == rec['count']
+                and digest(journal) == browser['sha256'], 'browser journal is missing or changed')
     blob = bounded(raw/'events.jsonl')
     require(digest(blob) == rec['events_sha256'], '事件流完整性校验失败')
     require(blob.endswith(b'\n') and blob.count(b'\n') <= 1000, 'event count exceeds budget')

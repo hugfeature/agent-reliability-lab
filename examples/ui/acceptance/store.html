@@ -52,8 +52,10 @@ function render() {
     button.dataset.action = 'lookup';
     button.dataset.ticket = crypto.randomUUID();
     button.onclick = async () => {
+      const ticket = button.dataset.ticket;
+      button.dataset.ticket = crypto.randomUUID();
       const response = await fetch('/lookup/' + order, {headers: {
-        'x-action': button.dataset.action, 'x-ticket': button.dataset.ticket
+        'x-action': button.dataset.action, 'x-ticket': ticket
       }});
       const row = await response.json();
       result.textContent = row.status;

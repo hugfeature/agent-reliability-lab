@@ -12,7 +12,7 @@ python scripts/evaluate_locks.py --out runs/lock-eval
 
 **错误码检查**　[首版快速交付 · 电脑端 Agent 直接执行](docs/errorcode-agent-handoff.md) · [完整专项](docs/errorcode-full-handoff.md) · [独立评估与复算](docs/errorcode-workflow.md#独立评估与复算) · [项目实施手册](docs/errorcode-implementation.md) · [运行与故障复现](docs/errorcode-workflow.md) · [Skill](skills/errorcode-check/SKILL.md) · [私有接入占位清单](examples/errorcodes/integration.example.json)。
 
-**AITest 独立验收实验**　探索记录声称十页全部测完，独立复算只确认进入三页，其中一页完成业务比对。用同一 Harness 复现虚报、重复访问和证据缺失。[项目实施手册](docs/aitest-acceptance.md) · [私有接入工作表](docs/aitest-site-template.md)
+**AITest 独立验收实验**　探索记录声称十页全部测完，独立复算只确认进入三页，其中一页完成业务比对。用同一 Harness 复现虚报、重复访问和证据缺失。[电脑端 Agent 接入任务](docs/aitest-agent-handoff.md) · [项目实施手册](docs/aitest-acceptance.md) · [私有接入工作表](docs/aitest-site-template.md)
 
 ```bash
 python -m arl run examples/ui/acceptance/partial.json --out runs/partial

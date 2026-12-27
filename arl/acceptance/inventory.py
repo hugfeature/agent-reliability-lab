@@ -83,6 +83,8 @@ def bind_rules(pages, rules):
 
 
 def freeze(state):
+    require(state.task.get('domain') == 'ui' and state.task.get('backend') == 'acceptance',
+            'plan-ui and --scope-sha256 require the UI acceptance backend')
     mode = state.task.get('engine')
     require(mode in ('fixture', 'chromium'), 'explicit acceptance engine required')
     app = source(state.base_dir, 'store.html')

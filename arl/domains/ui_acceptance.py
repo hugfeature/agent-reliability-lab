@@ -5,7 +5,7 @@ from pathlib import Path
 from ..acceptance.audit import review
 from ..acceptance.capture import capture
 from ..acceptance.inventory import freeze
-from ..acceptance.ledger import bounded, digest
+from ..acceptance.ledger import bounded, digest, scope_fingerprint
 from ..contracts import Finding, InputError, require
 from ..report import plain
 
@@ -61,15 +61,21 @@ def summarize(report):
     return '\n'.join(lines) + '\n'
 
 
-def assess(state, root, run_id, receipt_sha256=None):
+def assess(state, root, run_id, receipt_sha256=None, scope_sha256=None, *, replaying=False):
     try:
         fingerprint = digest(bounded(root / 'control' / 'receipt.json', 8192))
-        report = review(root / 'control', root / 'raw', run_id, receipt_sha256 or fingerprint)
         require(receipt_sha256 is None or fingerprint == receipt_sha256, 'receipt digest mismatch')
+        report = review(root / 'control', root / 'raw', run_id, fingerprint, scope_sha256)
     except (OSError, UnicodeError, TypeError, KeyError, AttributeError, IndexError, RecursionError):
         raise InputError('evidence missing or malformed, coverage unavailable') from None
     state.artifacts['coverage'] = report
     state.documents['acceptance.md'] = summarize(report)
+    if scope_sha256 is None:
+        state.findings.append(Finding('UI_SCOPE_UNPINNED', 'No independently registered scope digest'))
+        state.documents['acceptance.md'] += '\n未核对事前范围摘要，只能用于本地诊断。\n'
+    if replaying and receipt_sha256 is None:
+        state.findings.append(Finding('UI_RECEIPT_UNPINNED', 'No external receipt digest for replay'))
+        state.documents['acceptance.md'] += '\n未核对另存的采集回执，复算不具备独立性。\n'
     if report['mismatches']:
         state.findings.append(Finding('UI_RESULT_MISMATCH', 'Observed value disagrees with frozen rule', True))
     if report['missing']:
@@ -82,11 +88,32 @@ def assess(state, root, run_id, receipt_sha256=None):
         state.findings.append(Finding('UI_EVIDENCE_GAP', 'Review incomplete evidence or failed attempts'))
     state.artifacts['review'] = {'auto_approved': False, 'status': 'PENDING_HUMAN_REVIEW',
                                  'isolation_verified': False, 'business_complete': None,
-                                 'receipt_sha256': fingerprint, 'pinned': receipt_sha256 is not None}
+                                 'scope_sha256': report['scope_sha256'],
+                                 'scope_pinned': scope_sha256 is not None,
+                                 'receipt_sha256': fingerprint, 'pinned': replaying and receipt_sha256 is not None}
 
 
-def evaluate(state):
-    assess(state, state.output_dir, state.run_id)
+def register(task, out, policy, base_dir):
+    """Freeze the reviewer-controlled denominator without reading execution claims."""
+    from ..runtime import run
+
+    def record(state):
+        plan = state.artifacts['scope']
+        state.artifacts['registration'] = {
+            'scope_sha256': scope_fingerprint(plan), 'mode': plan['mode'],
+            'pages': [p['id'] for p in plan['pages']],
+            'operations': [p['id'] + '/' + op['action_key'] for p in plan['pages']
+                           for op in p['operations']],
+            'executed': False, 'approved': False}
+        state.documents['scope-review.md'] = '\n'.join([
+            '# 执行前范围复核', '', '仅登记候选范围，尚未启动执行。验收方核实后独立保存摘要。', '',
+            '| 页面 | 来源 | 操作 | 预期 | 依据 |', '| --- | --- | --- | --- | --- |',
+            *[f"| {plain(p['id'])} | {plain(p['source'])} | {plain(op['action_key'])} | "
+              f"{plain(op['check'].get('unknown_reason', op['check']['expected']))} | {plain(op['source'])} |"
+              for p in plan['pages'] for op in p['operations']],
+            '', '范围摘要 ' + state.artifacts['registration']['scope_sha256'], ''])
+
+    return run(task, out, policy, base_dir=base_dir, stages=[('Inventory', freeze), ('Register', record)])
 
 
 def compare(state):
@@ -115,18 +142,29 @@ def compare(state):
         state.documents['acceptance.md'] += '\n## 自述与证据的差异\n\n' + '\n'.join(lines) + '\n'
 
 
-def stages():
-    return [('Inventory', freeze), ('Platform Capture', capture),
+def stages(scope_sha256=None):
+    def inventory(state):
+        freeze(state)
+        actual = scope_fingerprint(state.artifacts['scope'])
+        require(scope_sha256 is None or actual == scope_sha256,
+                'scope differs from prior registration; capture not started')
+
+    def evaluate(state):
+        # Use the recorder's in-memory digest, before a new reader touches the files.
+        pin = state.artifacts['capture-receipt']['receipt_sha256']
+        assess(state, state.output_dir, state.run_id, pin, scope_sha256)
+
+    return [('Inventory', inventory), ('Platform Capture', capture),
             ('Independent Review', evaluate), ('Compare Claims', compare)]
 
 
-def replay(bundle, run_id, out, policy, receipt_sha256=None):
+def replay(bundle, run_id, out, policy, receipt_sha256=None, scope_sha256=None):
     from ..runtime import run
     root, output = Path(bundle).resolve(), Path(out).resolve()
     require(not output.is_relative_to(root), 'write review outside the original evidence bundle')
     task = dict(schema_version='1', data_origin='synthetic', domain='ui', task_id='ui-evidence-review')
 
     def recheck(state):
-        assess(state, root, run_id, receipt_sha256)
+        assess(state, root, run_id, receipt_sha256, scope_sha256, replaying=True)
 
     return run(task, output, policy, stages=[('Independent Review', recheck)])

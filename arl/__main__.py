@@ -24,11 +24,16 @@ def main():
     runner.add_argument("task", type=Path)
     runner.add_argument("--search-record", type=Path, help="import a bounded public patent search record")
     runner.add_argument("--source-evidence", type=Path, help="verify quotes against local patent snapshots")
+    runner.add_argument("--scope-sha256", help="UI scope digest retained before exploration")
     add_execution_options(runner)
+    register = commands.add_parser("plan-ui", help="register UI scope without starting an executor")
+    register.add_argument("task", type=Path)
+    add_execution_options(register)
     audit = commands.add_parser("audit-ui", help="recompute sealed synthetic UI evidence without running a browser")
     audit.add_argument("bundle", type=Path)
     audit.add_argument("--run-id", required=True, help="original run identity from the supervisor")
     audit.add_argument("--receipt-sha256", help="digest independently retained by the supervisor")
+    audit.add_argument("--scope-sha256", help="original scope digest from plan-ui")
     add_execution_options(audit)
     prepare_cmd = commands.add_parser("prepare", help="package synthetic Markdown for an external agent")
     prepare_cmd.add_argument("source", type=Path)
@@ -95,11 +100,22 @@ def main():
         if args.command == "run" and args.source_evidence is not None and args.search_record is None:
             parser.error("--source-evidence requires --search-record")
         policy = Policy(args.policy, args.max_steps, args.max_seconds, args.max_retries)
-        if args.command == "locks":
+        if args.command == "plan-ui" or (args.command == "run" and args.scope_sha256 is not None):
+            from .domains.ui_acceptance import register, stages
+            if args.command == "run" and args.search_record is not None:
+                parser.error("--scope-sha256 cannot be combined with patent search")
+            task = load_json(args.task)
+            if args.command == "plan-ui":
+                result = register(task, args.out, policy, args.task.parent)
+            else:
+                result = run(task, args.out, policy, stages=stages(args.scope_sha256),
+                             base_dir=args.task.parent)
+        elif args.command == "locks":
             result = optimistic_lock.execute(args, policy)
         elif args.command == "audit-ui":
             from .domains.ui_acceptance import replay
-            result = replay(args.bundle, args.run_id, args.out, policy, args.receipt_sha256)
+            result = replay(args.bundle, args.run_id, args.out, policy,
+                            args.receipt_sha256, args.scope_sha256)
         elif args.command == "ingest":
             from .exchange import run_proposal
             result = run_proposal(args.request_dir, args.response, args.out, policy)

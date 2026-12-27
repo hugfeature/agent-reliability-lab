@@ -52,7 +52,7 @@ def main():
         verify_acceptance(Path(temp))
         verify_lending(Path(temp))
         verify_errorcodes(Path(temp))
-    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 5/5; lending 4/4; errorcode interception 3/3 passed")
+    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 6/6; lending 4/4; errorcode interception 3/3 passed")
 
 
 def verify_errorcodes(root):
@@ -77,6 +77,42 @@ def verify_errorcodes(root):
         if (row["ui"], row["backend"], result["result"]["gate"]) != (ui, backend, gate):
             raise RuntimeError(f"{mode} unexpected judgment: {row}")
         print(f"PASS errorcodes browser {mode}: requests={count} ui={ui} backend={backend} gate={gate}")
+
+
+def register_scope(task, out):
+    """Fixture supervisor. Register before any navigation, retain the digest separately."""
+    subprocess.run([sys.executable, '-m', 'arl', 'plan-ui', str(task), '--out', str(out)],
+                   cwd=ROOT, timeout=15, check=True)
+    if (out/'raw').exists():
+        raise RuntimeError('registration must not execute UI steps')
+    return json.loads((out/'registration.json').read_text(encoding='utf-8'))['scope_sha256']
+
+
+def replay_capture(out, pin, gate):
+    """Recompute on disk, then detect tampering with the original browser journal."""
+    import shutil
+    result = json.loads((out/'result.json').read_text(encoding='utf-8'))
+    receipt = json.loads((out/'capture-receipt.json').read_text(encoding='utf-8'))['receipt_sha256']
+
+    def rerun(bundle, dest):
+        return subprocess.run([sys.executable, '-m', 'arl', 'audit-ui', str(bundle),
+                               '--out', str(dest), '--policy', 'strict', '--run-id', result['run_id'],
+                               '--scope-sha256', pin, '--receipt-sha256', receipt],
+                              cwd=ROOT, timeout=15).returncode
+
+    reviewed = out.with_name(out.name + '-review')
+    if (rerun(out, reviewed) != 0 or
+            json.loads((reviewed/'result.json').read_text(encoding='utf-8'))['gate'] != gate or
+            (out/'coverage.json').read_bytes() != (reviewed/'coverage.json').read_bytes()):
+        raise RuntimeError('fresh Chromium evidence did not replay')
+    altered = out.with_name(out.name + '-altered')
+    denied = out.with_name(out.name + '-denied')
+    shutil.copytree(out, altered)
+    with (altered/'raw/browser.jsonl').open('ab') as journal:
+        journal.write(b' ')
+    if rerun(altered, denied) != 2 or (denied/'coverage.json').exists():
+        raise RuntimeError('changed browser journal was accepted')
+    print('PASS independent Chromium replay: same coverage, altered journal blocked')
 
 
 def verify_lending(root):
@@ -108,8 +144,10 @@ def verify_lending(root):
                 "'x-action': action", "'x-action': action === 'location' ? 'availability' : action"),
                 encoding='utf-8')
         out = root/('lending-' + kind)
+        pin = register_scope(task_path, root/('lending-scope-' + kind))
         proc = subprocess.run([sys.executable, '-m', 'arl', 'run', str(task_path),
-                               '--out', str(out), '--policy', policy], cwd=ROOT, timeout=45)
+                               '--out', str(out), '--policy', policy, '--scope-sha256', pin],
+                              cwd=ROOT, timeout=45)
         result = json.loads((out/'result.json').read_text(encoding='utf-8'))
         if not (out/'coverage.json').is_file():
             raise RuntimeError(f"missing lending evidence: {result['findings']}")
@@ -124,6 +162,8 @@ def verify_lending(root):
                 or diff['checks_unsupported'] != sorted(depth['unchecked'])
                 or proc.returncode != (2 if gate == 'BLOCKED' else 0)):
             raise RuntimeError(f"unexpected action evidence: {kind} {depth} {result}")
+        if kind == 'known':
+            replay_capture(out, pin, gate)
         print(f'PASS lending browser {kind}: actions/checks {counts}, {gate}')
 
 
@@ -136,6 +176,7 @@ def verify_acceptance(root):
         'open-all': ((10, 0, 0), 'DEGRADED'),
         'check-all': ((10, 10, 10), 'NEEDS_REVIEW'),
         'wrong-value': ((3, 1, 1), 'BLOCKED'),
+        'stale-ticket': (None, 'BLOCKED'),
         'wrong-object': ((1, 0, 0), 'DEGRADED'),
     }
     for kind, (expected, gate) in scenarios.items():
@@ -148,6 +189,14 @@ def verify_acceptance(root):
                       'returns', 'archive', 'history']
             task['visits'] = [{'path': '/#/' + route, 'lookup': kind == 'check-all'} for route in routes]
             task_path.write_text(json.dumps(task), encoding='utf-8')
+        if kind in ('stale-ticket', 'check-all'):
+            task['visits'][0] = {'path': '/#/orders', 'actions': ['lookup', 'lookup']}
+            task_path.write_text(json.dumps(task), encoding='utf-8')
+        if kind == 'stale-ticket':
+            html = app/'store.html'
+            body = html.read_text(encoding='utf-8')
+            html.write_text(body.replace('      button.dataset.ticket = crypto.randomUUID();', ''),
+                            encoding='utf-8')
         if kind == 'wrong-object':
             # The detail displays P8. Even a fresh, correct response for P7 proves nothing about P8.
             task['visits'] = [{'path': '/#/order/P8', 'lookup': True}]
@@ -160,13 +209,27 @@ def verify_acceptance(root):
             html.write_text(html.read_text(encoding='utf-8').replace(
                 'result.textContent = row.status;', "result.textContent = 'CLOSED';"), encoding='utf-8')
         out = root / ('acceptance-' + kind)
-        proc = subprocess.run([sys.executable, '-m', 'arl', 'run', str(task_path), '--out', str(out)],
-                              cwd=ROOT, timeout=45)
+        pin = register_scope(task_path, root/('acceptance-scope-' + kind))
+        proc = subprocess.run([sys.executable, '-m', 'arl', 'run', str(task_path), '--out', str(out),
+                               '--scope-sha256', pin], cwd=ROOT, timeout=45)
         result = json.loads((out/'result.json').read_text(encoding='utf-8'))
+        if kind == 'stale-ticket':
+            failure = json.loads((out/'raw/browser-error.json').read_text(encoding='utf-8'))
+            receipt = json.loads((out/'control/receipt.json').read_text(encoding='utf-8'))
+            if (failure != {'type': 'StaleTicket', 'run_id': result['run_id']}
+                    or receipt['complete'] or (out/'coverage.json').exists()
+                    or result['gate'] != gate or proc.returncode != 2):
+                raise RuntimeError('reused query ticket did not fail closed')
+            print('PASS stale-ticket blocked before duplicate observation')
+            continue
         if not (out/'coverage.json').exists():
             raise RuntimeError(f"no browser acceptance report: {result['findings']}")
         report = json.loads((out/'coverage.json').read_text(encoding='utf-8'))
         counts = tuple(report[k] for k in ('visited', 'operated', 'verified'))
+        if kind == 'check-all':
+            page, = (p for p in report['pages'] if p['id'] == 'list')
+            if len({check['request'] for check in page['checks']}) != 2:
+                raise RuntimeError('repeated click lost its independent readback')
         mismatch = kind == 'wrong-value'
         if (counts != expected or report['mode'] != 'chromium' or report['run_id'] != result['run_id']
                 or result['gate'] != gate or result['release_ready']

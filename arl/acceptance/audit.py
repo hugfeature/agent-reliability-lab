@@ -4,12 +4,15 @@ from collections import defaultdict
 from pathlib import Path
 
 from ..contracts import InputError, require
-from .ledger import load, matches, picture, readback_ok, route, string
+from .ledger import load, matches, picture, readback_ok, route, scope_fingerprint, string
 
 
-def review(control, raw, run_id, receipt_sha256=None):
+def review(control, raw, run_id, receipt_sha256=None, scope_sha256=None):
     raw = Path(raw)
     plan, rows = load(Path(control), raw, run_id, receipt_sha256)
+    fingerprint = scope_fingerprint(plan)
+    require(scope_sha256 is None or scope_sha256 == fingerprint,
+            'evidence scope differs from the prior registration')
     pages, origin = plan['pages'], plan['origin']
     visits = defaultdict(list)
     active, unassigned, gaps = {}, [], []
@@ -91,7 +94,7 @@ def review(control, raw, run_id, receipt_sha256=None):
         item['visited'] = True
         _operations(events, view, p, origin, item, ref, gaps, raw)
 
-    return _summary(results, plan, run_id, unassigned, gaps)
+    return dict(_summary(results, plan, run_id, unassigned, gaps), scope_sha256=fingerprint)
 
 
 def _same_object(pattern, path, object_ref):

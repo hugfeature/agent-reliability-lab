@@ -26,6 +26,22 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - name: Check write denial on disposable UI canaries
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 022
+          sample=$(mktemp -d /tmp/arl-check.XXXXXXXX)
+          trap 'rm -rf -- "$sample"' EXIT
+          chmod 0755 "$sample"
+          install -m 0644 scripts/probe_ui_permissions.py "$sample/probe.py"
+          cd "$sample"
+          sid=$(/usr/bin/python3 -I probe.py prepare "$sample/canaries")
+          code=0
+          /usr/bin/python3 -I probe.py check "$sample/canaries" --sample-id "$sid" || code=$?
+          test "$code" -eq 1
+          sudo -n -u nobody -- /usr/bin/python3 -I probe.py check "$sample/canaries" --sample-id "$sid"
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium --only-shell
       - run: python scripts/verify_ui.py --out runs/browser-verification

@@ -10,7 +10,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from arl.contracts import Policy, require
-from arl.domains.errorcodes import unique
+from arl.domains.errorcodes import observation_ids, unique
 from arl.input import load_json, parse_json, read_text
 from arl.runtime import run, write_json
 from arl.errorcode_sources import FORMAT, MAX_TOTAL, digest
@@ -61,6 +61,7 @@ def execute(index, out, *, policy="direct", observations=None, resume_from=None)
     out.mkdir(parents=True, exist_ok=False)
     results, totals, seen, requests = [], Counter(), set(), set()
     static, missing = Counter(), []
+    channels = {"backend": Counter(), "ui": Counter()}
     for i, batch in enumerate(impact["batches"], 1):
         name = f"{i:04d}"
         require(batch["file"] == f"tasks/{name}.json", "unexpected task path")
@@ -76,7 +77,7 @@ def execute(index, out, *, policy="direct", observations=None, resume_from=None)
         require(seen.isdisjoint(ids), "case reused across batches")
         seen.update(ids)
         task["observations"] = [evidence[k] for k in ids if k in evidence]
-        calls = unique(task["observations"], "request_id").keys()
+        calls = observation_ids(task["observations"])
         require(requests.isdisjoint(calls), "observation reused across batches")
         requests.update(calls)
         prior = resume_from / name if resume_from else None
@@ -89,6 +90,8 @@ def execute(index, out, *, policy="direct", observations=None, resume_from=None)
         if summary_file.exists():
             summary = load_json(summary_file)
             totals.update(summary["replay"])
+            for key in channels:
+                channels[key].update(summary[key])
             static.update(summary["static"])
             missing.extend(summary["missing_cases_for"])
         results.append({"batch": name, "gate": result["gate"], "reused": reused,
@@ -105,7 +108,7 @@ def execute(index, out, *, policy="direct", observations=None, resume_from=None)
     report = {"gate": gate, "release_ready": False, "in_scope": impact["in_scope"],
               "rules_selected": len(planned), "unchanged_excluded": impact["unchanged_excluded"],
               "catalog_issues": impact["catalog_issues"], "cases": len(seen), "replay": dict(totals),
-              "static": dict(static), "missing_cases_for": missing,
+              **channels, "static": dict(static), "missing_cases_for": missing,
               "batch_gates": dict(gates), "batches": results}
     write_json(out / "batch-summary.json", report)
     return report

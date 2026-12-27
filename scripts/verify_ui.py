@@ -50,7 +50,32 @@ def main():
             print(f"PASS browser {fixture}: {summary}")
         verify_managed(Path(temp))
         verify_acceptance(Path(temp))
-    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 5/5 passed")
+        verify_errorcodes(Path(temp))
+    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 5/5; errorcode interception 3/3 passed")
+
+
+def verify_errorcodes(root):
+    from scripts.demo_error_boundaries import demo
+
+    scenarios = [
+        ("intercept", 0, "MATCH", "NOT_RUN", "DEGRADED"),
+        ("wrong-message", 0, "MISMATCH", "NOT_RUN", "BLOCKED"),
+        ("leak", 1, "MATCH", "UNVERIFIED", "BLOCKED"),
+    ]
+    for mode, count, ui, backend, gate in scenarios:
+        path = root / ("boundary-" + mode)
+        result = demo(path, mode)
+        capture = json.loads((path / "capture.json").read_text(encoding="utf-8"))
+        requests = capture["dispatch"]["requests"]
+        if (len(requests) != count or count and requests != [
+                {"method": "POST", "url": "https://fixture.invalid/seal", "body": "tray-1"}]):
+            raise RuntimeError(f"{mode} unexpected requests: {requests}")
+        if not (path / "screen.png").is_file() or result["status"] != "COMPLETED":
+            raise RuntimeError(f"{mode} missing browser evidence")
+        row, = result["result"]["artifacts"]["replay-checks"]
+        if (row["ui"], row["backend"], result["result"]["gate"]) != (ui, backend, gate):
+            raise RuntimeError(f"{mode} unexpected judgment: {row}")
+        print(f"PASS errorcodes browser {mode}: requests={count} ui={ui} backend={backend} gate={gate}")
 
 
 def verify_acceptance(root):

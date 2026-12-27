@@ -13,7 +13,7 @@ from pathlib import Path
 from .contracts import InputError, require
 from .input import parse_json, read_text
 
-FORMAT = "errorcode-index-v1"
+FORMAT = "errorcode-index-v2"
 MAX_FILES = 10000
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 64 * MAX_FILE
@@ -90,6 +90,16 @@ def messages(text):
     mapping = parse_json(text)
     require(isinstance(mapping, dict) and all(ident(k) and nonempty(v)
                                              for k, v in mapping.items()), "bad message map")
+    return mapping
+
+
+def translations(text):
+    mapping = parse_json(text)
+    require(isinstance(mapping, dict), "translation table required")
+    for code, item in mapping.items():
+        ident(code)
+        require(isinstance(item, dict) and set(item) == {"public", "source"}
+                and nonempty(item["source"]) and ident(item["public"]), "invalid translation entry")
     return mapping
 
 
@@ -173,6 +183,16 @@ def read_catalog(root, previous=None):
         require(name not in seen, "duplicate document")
         seen.add(name)
         md, py, ui = f"prds/{name}.md", f"backend/{service}.py", f"frontend/{service}.json"
+        policy = doc.get("code_policy", "direct")
+        require(policy in ("direct", "translated"), "unsupported code policy")
+        mapping_path = f"backend/{service}.codes.json"
+        mapping = None
+        if policy == "translated":
+            mapping = read(mapping_path, translations) if (root / mapping_path).exists() else {}
+        fixture = doc.get("browser_fixture")
+        if fixture is not None:
+            page = f"frontend/{ident(fixture)}.html"
+            read(page, lambda _: None)  # Include the page digest without caching executable text.
         rows = read(md, table)
         if not rows:
             issues.append(f"NO_RULE_TABLE {name}")
@@ -191,6 +211,17 @@ def read_catalog(root, previous=None):
             rule = {**row, "prd": name, "module": module, "service": service,
                     "sources": {p: files[p]["sha"] for p in (md, py, ui)},
                     "guards": matches, "ui_message": labels.get(row["code"])}
+            if mapping is not None:
+                if mapping_path in files:
+                    rule["sources"][mapping_path] = files[mapping_path]["sha"]
+                rule["translation"] = None
+                if len(matches) == 1 and matches[0]["code"] in mapping:
+                    code = matches[0]["code"]
+                    rule["translation"] = {"internal": code, **mapping[code]}
+            if fixture is not None:
+                rule["browser_fixture"] = fixture
+                rule["sources"][page] = files[page]["sha"]
+            rule["code_policy"] = policy
             rules[key] = rule
     for service, (grouped, _) in services.items():
         for action, fact in grouped:

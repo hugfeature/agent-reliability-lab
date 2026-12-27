@@ -1,0 +1,6 @@
+{
+  "data_origin": "synthetic",
+  "documents": [
+    {"id": "tray", "module": "gallery", "service": "rack", "code_policy": "translated", "browser_fixture": "tray"}
+  ]
+}

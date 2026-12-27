@@ -50,6 +50,8 @@ python scripts/verify.py
 
 ## 错误码检查
 
+[异常转换和页面拦截实验](docs/errorcode-workflow.md)可复现合法换码、缺失映射、响应丢码、前端提前拒绝及页面提示正确却仍发出请求的情况。页面与后端分别计数。
+
 ```bash
 python scripts/demo_errorcodes.py --out runs/sky-match
 python scripts/benchmark_errorcodes.py --documents 2100
@@ -176,4 +178,4 @@ python scripts/demo_patent_search.py --out runs/patent-search-strict --policy st
 
 ## 下一步计划
 
-[项目计划与完成标准](docs/roadmap.md)持续更新。四个领域共用执行契约，保留 Direct/Strict、Fast/Reliable 策略及失败证据。错误码检查下一步补齐前端拦截和统一异常转换样本。UI 独立验收下一步为多操作与未知预期的迁移试验。专利方向继续补检索与引文质量评估集，区分程序一致性和人工复核的语义支持，随后开展统一模型实验。
+[项目计划与完成标准](docs/roadmap.md)持续更新。五个领域共用执行契约，保留 Direct/Strict、Fast/Reliable 策略及失败证据。错误码检查下一步验证同一动作存在多个拒绝条件时的触发顺序。UI 独立验收下一步为多操作与未知预期的迁移试验。专利方向继续补检索与引文质量评估集，区分程序一致性和人工复核的语义支持，随后开展统一模型实验。

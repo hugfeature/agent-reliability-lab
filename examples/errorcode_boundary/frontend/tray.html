@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>彩片匣封存</title>
+<style>
+  body { margin: 48px; font: 18px/1.6 sans-serif; color: #203646; }
+  button { font: inherit; padding: 6px 20px; background: #135961; color: white; border: 0; }
+  output { display: block; margin-top: 16px; color: #a53d23; }
+</style>
+<main data-id="tray-1" data-state="open">
+  <h1>彩片匣</h1>
+  <p>匣内彩片数 <strong>1</strong></p>
+  <button type="button">封存</button>
+  <output aria-live="polite"></output>
+</main>
+<script>
+  const panel = document.querySelector('main')
+  const output = document.querySelector('output')
+  const mode = location.hash.slice(1)
+  document.querySelector('button').onclick = async () => {
+    if (Number(panel.querySelector('strong').textContent) > 0) {
+      output.textContent = mode === 'wrong-message' ? '封存成功' : '请先取出彩片'
+      output.dataset.intercepted = 'true'
+      if (mode === 'leak') await fetch('/seal', {method: 'POST', body: panel.dataset.id})
+    }
+    panel.dataset.finished = 'true'
+  }
+</script>
+</html>

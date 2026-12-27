@@ -2,7 +2,46 @@
 
 [实施手册](errorcode-implementation.md) · [Skill](../skills/errorcode-check/SKILL.md) · [模拟输入](../examples/errorcodes/) · [回归测试](../tests/test_errorcodes.py)
 
-使用 Python 3.11+ 标准库，从仓库根目录运行。所有示例各用新的输出目录。运行不会访问业务系统、调用模型或启动浏览器。
+使用 Python 3.11+ 标准库，从仓库根目录运行。所有示例各用新的输出目录。不会访问业务系统或调用模型。只有下文指定的页面实验需要浏览器。
+
+## 先区分页面拦截和服务换码
+
+[彩片匣样本](../examples/errorcode_boundary/)有两条路径。封存有彩片的匣子时，网页在本地提示，直接调用服务则触发内部异常。两次尝试分开运行、分开留证，不能拿另一条路径的成功补齐当前路径。
+
+```bash
+python scripts/demo_error_boundaries.py --scenario mapped --out runs/ec-mapped
+python scripts/demo_error_boundaries.py --scenario unknown --out runs/ec-unknown
+python scripts/demo_error_boundaries.py --scenario missing-field --out runs/ec-missing
+python scripts/demo_error_boundaries.py --scenario dropped --out runs/ec-dropped
+```
+
+前三条预期退出 0，最后一条故意丢码，退出 2。以下三条另需按 [仓库安装步骤](../README.md) 安装 Node.js、Playwright 和 Chromium。脚本通过固定的本地页面采集点击、请求、截图和提示，不访问外部站点。浏览器不可用时直接退出 2，不生成替代回执。
+
+```bash
+python scripts/demo_error_boundaries.py --scenario intercept --out runs/ec-stop
+python scripts/demo_error_boundaries.py --scenario wrong-message --out runs/ec-bad-display
+python scripts/demo_error_boundaries.py --scenario leak --out runs/ec-leak
+python scripts/run_errorcodes.py runs/ec-stop/index --observations runs/ec-stop/observations.json --out runs/ec-review-stop
+```
+
+| 场景 | 实际测试的条件 | 提示 | 后端 | Direct Gate |
+| --- | --- | --- | --- | --- |
+| mapped | 内部 TRAY_OCCUPIED 按约定转换到 DISPLAY_09 | MATCH | MATCH | NEEDS_REVIEW |
+| unknown | 实际对外码相同，缺少已确认的转换依据 | MATCH | UNVERIFIED | DEGRADED |
+| missing-field | 回执缺少 code 键，采集不完整 | MATCH | UNVERIFIED | DEGRADED |
+| dropped | 确认收到空码，提示仍正确 | MATCH | MISMATCH | BLOCKED |
+| intercept | 点击后本地拦截，完整观察窗口内 0 条请求 | MATCH | NOT_RUN | DEGRADED |
+| wrong-message | 本地拦截，文案错误 | MISMATCH | NOT_RUN | BLOCKED |
+| leak | 页面显示拦截，浏览器仍发出 1 条 POST | MATCH | UNVERIFIED | BLOCKED |
+
+查看每次输出的 `capture.json`、`observations.json` 和 `session/check/errorcodes.md`。浏览器场景另存 `screen.png`。触发前计划在 `planning/check-plan.json`，汇总字段 `ui` 与 `backend` 分别统计，`replay` 仍保留整体缺口。Strict 会阻断未验证项，包括只有页面证据的用例。
+
+### 格式与证据边界
+
+- 模拟文档清单的 `code_policy` 默认 `direct`。有统一转换的入口标记 `translated`。索引器读取服务对应的 [映射表](../examples/errorcode_boundary/backend/rack.codes.json)，按唯一守卫的内部码查找 `public` 和 `source`。整个表缺失、查不到或分支不唯一时保留未知，声明了映射却未给来源的条目拒绝入库。实际模拟处理器独立于映射表。回执中 `reply.internal_code` 对应内部异常，`reply.code` 对应外部响应。键不存在代表未知，显式 null 或空串代表确定空码。
+- 页面样本在清单中以 `browser_fixture` 记录 HTML 文件名主干。页面和映射文件参与输入指纹。此版格式为 `errorcode-index-v2`，请重建旧索引并重新采集，不要替换旧回执的 basis。
+- 本地拦截回执使用 `channel=frontend` 与唯一 `attempt_id`，没有 request_id 和 reply。点击前后的对象、动作、尝试标识需要一致。页面给出 `ui.intercepted`，独立的 `dispatch` 包含观察到的请求数组和窗口完整性。只有完整的空数组才支持后端 NOT_RUN。缺失或跨对象证据保留 UNVERIFIED。每条用例每次只接收一份回执。
+- 测试页只有封存一个动作。观察窗口从按钮点击前开始，至固定页面完成所有等待中的操作并关闭上下文结束。故障样本中的 POST 由 Playwright 本地响应，未调用真实服务。对有轮询、延迟任务、埋点等业务页面，须按真实路由、对象和动作筛请求，单独验证窗口完整性。截图和输入摘要都不能证明真实后端执行。
 
 ## 先看一个会漏检的例子
 
@@ -102,6 +141,6 @@ python scripts/benchmark_errorcodes.py --documents 2100
 ## 限制
 
 - 这是普通文件上的离线参考实现。只索引清单列出的材料，每轮仍读取并散列文件，复用解析值，重算规则及其传递依赖指纹。没有自动发现全部依赖、解析自由文本、多语言 AST、模型调用、流水线并发或跨进程事务。
-- 只支持表格中的显式规则。源码中未匹配受支持语法的分支可能漏掉，条件优先级和可达性需要另行验证。对未显式登记的上游变动无法自动判断影响。页面展示采用本地映射，没有浏览器观察。
+- 只支持表格中的显式规则。源码中未匹配受支持语法的分支可能漏掉，条件优先级和可达性需要另行验证。对未显式登记的上游变动无法自动判断影响。常规服务用例的展示文本来自本地映射。仅彩片匣的三项页面实验采集真实浏览器观察。
 - 单文件上限 1 MiB，来源合计上限 64 MiB，单次任务、观察文件和普通 JSON 输入受 4 MiB 上限约束。超限应按文档和规则拆分。2,100 份小文档测的是调度与缓存，不代表同数量长 PRD 的语义分析性能。
 - 执行器只核对输入中声明的观察，无法证明来源未造假。内网需额外绑定环境、构建、运行、原始证据与独立只读回查。详细接入步骤见 [实施手册](errorcode-implementation.md)。

@@ -18,6 +18,8 @@ python scripts/evaluate_locks.py --out runs/lock-eval
 python -m arl run examples/ui/acceptance/partial.json --out runs/partial
 ```
 
+第二个[器材借用实验](examples/ui/lending/partial.json)用两页四个动作，复现页面访问 100% 但只核验一半动作的情况。
+
 打开 `runs/partial/acceptance.md` 查看缺少证据的七页。默认使用合成事件。安装下方的 Playwright 与 Chromium 后，可用 `examples/ui/acceptance/browser.json` 实跑虚构应用。复算命令 `python -m arl audit-ui --help`。
 
 **0.3 新增：UI 浏览器执行与专利交底草稿。** UI 在本地模拟页面上执行真实浏览器操作，支持 Fast/Reliable；专利从有引用的结构化材料生成候选、检索计划和交底草稿。先完善领域流程，统一模型调用留待后续实验。

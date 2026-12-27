@@ -1,0 +1,18 @@
+{
+  "page_ids": ["shelf", "loan"],
+  "operations": [
+    {"id":"L1", "page":"shelf", "event":"click", "selector":"availability", "action_key":"availability",
+     "method":"GET", "endpoint":"/inspect/:id",
+     "check":{"via":"ui", "field":"availability", "object_ref":"B4", "expected":"READY"}},
+    {"id":"L2", "page":"shelf", "event":"click", "selector":"location", "action_key":"location",
+     "method":"GET", "endpoint":"/inspect/:id",
+     "check":{"via":"ui", "field":"location", "object_ref":"B4", "expected":"A-12"}},
+    {"id":"L3", "page":"loan", "event":"click", "selector":"condition", "action_key":"condition",
+     "method":"GET", "endpoint":"/inspect/:id",
+     "check":{"via":"ui", "field":"condition", "object_ref":"B4", "expected":"GOOD"}},
+    {"id":"L4", "page":"loan", "event":"click", "selector":"deposit", "action_key":"deposit",
+     "method":"GET", "endpoint":"/inspect/:id",
+     "check":{"via":"ui", "field":"deposit", "object_ref":"B4", "expected":null,
+              "unknown_reason":"押金金额尚未约定，界面读数只能作为观测值。"}}
+  ]
+}

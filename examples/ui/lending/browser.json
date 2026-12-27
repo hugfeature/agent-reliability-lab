@@ -1,0 +1,11 @@
+{
+  "schema_version":"1", "domain":"ui", "backend":"acceptance", "engine":"chromium",
+  "task_id":"lending-browser", "data_origin":"synthetic",
+  "visits":[
+    {"path":"/#/shelf/B4", "actions":["availability"]},
+    {"path":"/#/shelf/B5"},
+    {"path":"/#/loan/B4", "actions":["condition","deposit"]}
+  ],
+  "claim":["shelf","loan"],
+  "claim_checked":["shelf/availability","shelf/location","loan/condition","loan/deposit"]
+}

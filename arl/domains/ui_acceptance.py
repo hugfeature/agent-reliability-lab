@@ -28,10 +28,30 @@ def summarize(report):
         '| --- | --- | --- | --- | --- |',
     ]
     for page in report['pages']:
-        verdict = '有差异' if page['mismatch'] else '相符' if page['verified'] else '待核验'
+        pending = any(not op['checks'] for op in page['operations'].values())
+        verdict = '有差异' if page['mismatch'] else '待核验'
+        if page['verified'] and not page['mismatch']:
+            verdict = '部分相符，仍有缺项' if pending else '已比对项相符'
+        state_label = '部分动作已比对' if page['verified'] and pending else page['state']
         refs = [seq for attempt in page['attempts'] for seq in attempt['events']]
-        lines.append(f"| {plain(page['id'])} {plain(page['name'])} | {page['state']} | {verdict} | "
+        lines.append(f"| {plain(page['id'])} {plain(page['name'])} | {state_label} | {verdict} | "
                      f"{plain(page['source'])} | {', '.join(map(str, refs)) or '—'} |")
+    lines += ['', '## 各动作证据', '',
+              f"实际触发 {ops['operated']}/{ops['planned']} 项，已比对 {ops['checked']} 项。",
+              f"没有操作证据 {names(ops['unexecuted'])}。预期待确认 {names(ops['unknown_expectations'])}。", '',
+              '| 页面 / 动作 | 请求数 | 观察值 | 比对结果 | 规则来源 |',
+              '| --- | --- | --- | --- | --- |']
+    for page in report['pages']:
+        failed = {c['observation'] for c in page['checks'] if not c['match']}
+        for key, op in page['operations'].items():
+            values = names([x['value'] for x in op['observations']])
+            status = '缺少回查' if op['requests'] else '无操作证据'
+            if op['unknown_reason']:
+                status = '预期待确认，' + op['unknown_reason']
+            elif op['checks']:
+                status = '有差异' if failed.intersection(op['checks']) else '已比对项相符'
+            lines.append(f"| {plain(page['id'])} / {plain(key)} | {len(op['requests'])} | "
+                         f"{values} | {plain(status)} | {plain(op['source'])} |")
     lines += ['', '## 待复核', '', '下列行号对应原采集目录的 raw/events.jsonl。', '']
     for key, label in [('missing', '无有效访问'), ('pages_with_errors', '有失败记录'),
                        ('pages_with_gaps', '证据不完整'), ('unassigned', '无法归属'), ('gaps', '关联异常')]:
@@ -54,6 +74,8 @@ def assess(state, root, run_id, receipt_sha256=None):
         state.findings.append(Finding('UI_RESULT_MISMATCH', 'Observed value disagrees with frozen rule', True))
     if report['missing']:
         state.findings.append(Finding('UI_PAGE_GAP', 'Some pages have no proven visit'))
+    if report['operation_coverage']['unknown_expectations']:
+        state.findings.append(Finding('UI_EXPECTATION_UNKNOWN', 'Missing authoritative expected value'))
     if report['operation_coverage']['unchecked'] or not report['operation_coverage']['planned']:
         state.findings.append(Finding('UI_CHECK_GAP', 'Some operations lack independent result checks'))
     if any(report[key] for key in ('gaps', 'pages_with_gaps', 'unassigned', 'pages_with_errors')):
@@ -69,19 +91,28 @@ def evaluate(state):
 
 def compare(state):
     # Claims are optional and can neither increase nor suppress any finding.
-    claim = state.task.get('claim')
-    if claim is None:
-        return
-    if not isinstance(claim, list) or len(claim) > 100 or not all(
-            isinstance(x, str) and 1 <= len(x) <= 64 for x in claim):
-        state.artifacts['claim-diff'] = {'status': 'INVALID_CLAIM'}
-        return
-    seen = {p['id'] for p in state.artifacts['coverage']['pages'] if p['visited']}
-    diff = {'unsupported': sorted(set(claim) - seen), 'unreported': sorted(seen - set(claim))}
-    state.artifacts['claim-diff'] = diff
-    state.documents['acceptance.md'] += (
-        '\n## 自述与证据的差异\n\n'
-        f"声称访问但缺证据 {names(diff['unsupported'])}。有证据但未提及 {names(diff['unreported'])}。\n")
+    pages = state.artifacts['coverage']['pages']
+    seen = {p['id'] for p in pages if p['visited']}
+    checked = {p['id'] + '/' + key for p in pages for key, op in p['operations'].items() if op['checks']}
+    diff, lines = {}, []
+    for field, label, actual, prefix in [('claim', '访问页面', seen, ''),
+                                         ('claim_checked', '完成比对', checked, 'checks_')]:
+        claim = state.task.get(field)
+        if claim is None:
+            continue
+        if not isinstance(claim, list) or len(claim) > 100 or not all(
+                isinstance(x, str) and 1 <= len(x) <= 128 for x in claim):
+            diff[prefix + 'status'] = 'INVALID_CLAIM'
+            lines.append(f'- {label}的自述格式无效，已忽略。')
+            continue
+        unsupported = sorted(set(claim) - actual)
+        unreported = sorted(actual - set(claim))
+        diff[prefix + 'unsupported'] = unsupported
+        diff[prefix + 'unreported'] = unreported
+        lines.append(f'- {label}缺少证据的有 {names(unsupported)}。有证据但未提及的有 {names(unreported)}。')
+    if diff:
+        state.artifacts['claim-diff'] = diff
+        state.documents['acceptance.md'] += '\n## 自述与证据的差异\n\n' + '\n'.join(lines) + '\n'
 
 
 def stages():

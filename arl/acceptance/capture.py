@@ -11,21 +11,30 @@ from ..contracts import require
 from ..input import load_json, parse_json
 from .fixture import simulate
 from .inventory import source
-from .ledger import Recorder, bounded, digest, encode
+from .ledger import Recorder, bounded, digest, encode, matches
 
 
-def script(visits):
+def script(visits, pages):
     require(isinstance(visits, list) and 1 <= len(visits) <= 50, 'expected 1..50 visits')
     steps = []
     for row in visits:
-        require(isinstance(row, dict) and set(row) <= {'path', 'tab', 'lookup'},
-                'only path/tab/lookup allowed, no supplied evidence')
+        require(isinstance(row, dict) and set(row) <= {'path', 'tab', 'lookup', 'actions'}
+                and not ('lookup' in row and 'actions' in row),
+                'only path/tab and one action format allowed, no supplied evidence')
         path, tab, lookup = row.get('path'), row.get('tab', 'main'), row.get('lookup', False)
         require(isinstance(path, str) and re.fullmatch(r'/#/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)?', path)
                 and len(path) <= 128, 'expected a local hash route')
         require(isinstance(tab, str) and re.fullmatch('[A-Za-z0-9_-]{1,20}', tab)
                 and type(lookup) is bool, 'invalid tab or lookup')
-        steps.append(dict(path=path, tab=tab, lookup=lookup))
+        actions = row.get('actions', ['lookup'] if lookup else [])
+        require(isinstance(actions, list) and len(actions) <= 4 and all(
+            isinstance(key, str) and re.fullmatch('[a-z][a-z0-9_-]{0,31}', key) for key in actions),
+            'expected at most four control names')
+        if actions:
+            targets = [p for p in pages if matches(p['route'], path)]
+            require(len(targets) == 1 and set(actions) <= {o['selector'] for o in targets[0]['operations']},
+                    'action not declared on the requested page')
+        steps.append(dict(path=path, tab=tab, actions=actions))
     require(len({s['tab'] for s in steps}) <= 4, 'at most four tabs')
     return steps
 
@@ -70,7 +79,7 @@ def capture(state):
         require(digest(app.encode()) == plan['build']
                 and digest(source(state.base_dir, 'rules.json').encode()) == plan['rule_sha256'],
                 'app or rules changed after inventory')
-        visits = script(state.task.get('visits'))
+        visits = script(state.task.get('visits'), plan['pages'])
         if plan['mode'] == 'chromium':
             chromium(rec, state, app, visits)
         else:

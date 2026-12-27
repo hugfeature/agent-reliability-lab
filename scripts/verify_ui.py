@@ -50,8 +50,9 @@ def main():
             print(f"PASS browser {fixture}: {summary}")
         verify_managed(Path(temp))
         verify_acceptance(Path(temp))
+        verify_lending(Path(temp))
         verify_errorcodes(Path(temp))
-    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 5/5; errorcode interception 3/3 passed")
+    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 5/5; lending 4/4; errorcode interception 3/3 passed")
 
 
 def verify_errorcodes(root):
@@ -76,6 +77,54 @@ def verify_errorcodes(root):
         if (row["ui"], row["backend"], result["result"]["gate"]) != (ui, backend, gate):
             raise RuntimeError(f"{mode} unexpected judgment: {row}")
         print(f"PASS errorcodes browser {mode}: requests={count} ui={ui} backend={backend} gate={gate}")
+
+
+def verify_lending(root):
+    """Two full page visits can hide different gaps across four read-only controls."""
+    import shutil
+    source = ROOT/'examples/ui/lending'
+    for kind, counts, gate, policy in [
+            ('partial', (3, 2), 'DEGRADED', 'direct'),
+            ('unknown', (4, 3), 'BLOCKED', 'strict'),
+            ('known', (4, 4), 'NEEDS_REVIEW', 'strict'),
+            ('wrong-operation', (3, 2), 'DEGRADED', 'direct')]:
+        app = root/('lending-app-' + kind)
+        shutil.copytree(source, app)
+        task_path = app/'browser.json'
+        task = json.loads(task_path.read_text(encoding='utf-8'))
+        if kind != 'partial':
+            task['visits'][0]['actions'] = ['location', 'availability', 'location']
+            task_path.write_text(json.dumps(task), encoding='utf-8')
+        if kind == 'known':
+            rules = json.loads((app/'rules.json').read_text(encoding='utf-8'))
+            # Separate control with a newly specified expectation, before the run.
+            rule = rules['operations'][-1]['check']
+            rule.pop('unknown_reason')
+            rule['expected'] = '35'
+            (app/'rules.json').write_text(json.dumps(rules), encoding='utf-8')
+        if kind == 'wrong-operation':
+            html = app/'store.html'
+            html.write_text(html.read_text(encoding='utf-8').replace(
+                "'x-action': action", "'x-action': action === 'location' ? 'availability' : action"),
+                encoding='utf-8')
+        out = root/('lending-' + kind)
+        proc = subprocess.run([sys.executable, '-m', 'arl', 'run', str(task_path),
+                               '--out', str(out), '--policy', policy], cwd=ROOT, timeout=45)
+        result = json.loads((out/'result.json').read_text(encoding='utf-8'))
+        if not (out/'coverage.json').is_file():
+            raise RuntimeError(f"missing lending evidence: {result['findings']}")
+        report = json.loads((out/'coverage.json').read_text(encoding='utf-8'))
+        diff = json.loads((out/'claim-diff.json').read_text(encoding='utf-8'))
+        depth = report['operation_coverage']
+        if (result['gate'] != gate or result['release_ready'] or report['mode'] != 'chromium'
+                or report['visited'] != 2 or depth['planned'] != 4
+                or (depth['operated'], depth['checked']) != counts
+                or depth['unknown_expectations'] != ([] if kind == 'known' else ['loan/deposit'])
+                or bool(report['gaps']) != (kind == 'wrong-operation')
+                or diff['checks_unsupported'] != sorted(depth['unchecked'])
+                or proc.returncode != (2 if gate == 'BLOCKED' else 0)):
+            raise RuntimeError(f"unexpected action evidence: {kind} {depth} {result}")
+        print(f'PASS lending browser {kind}: actions/checks {counts}, {gate}')
 
 
 def verify_acceptance(root):

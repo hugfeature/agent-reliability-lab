@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh">
+<meta charset="utf-8">
+<title>山雀器材室 · 离线实验</title>
+<style>
+body {max-width: 720px; margin: 64px auto; font: 18px system-ui; background: #f6f4ec; color: #193e34}
+a {margin-right: 2rem; color: #17534c}
+section {background: white; margin-top: 1.5rem; padding: 2rem}
+button {font: inherit; margin-right: 1rem; color: white; background: #17534c; border: none; padding: .7rem}
+output {display: block; margin-top: 1.5rem}
+</style>
+<h1>山雀器材室 · 望远镜借用</h1>
+<nav>
+<a data-page="shelf" href="#/shelf/B4">器材架</a>
+<a data-page="loan" href="#/loan/B4">借用信息</a>
+</nav>
+<section hidden data-page="shelf" data-route="/#/shelf/:id" data-marker="shelf-card" data-actions="availability location" aria-label="器材架"></section>
+<section hidden data-page="loan" data-route="/#/loan/:id" data-marker="loan-card" data-actions="condition deposit" aria-label="借用信息"></section>
+<script>
+const labels = {availability: '查可用性', location: '查库位', condition: '查成色', deposit: '查押金'};
+function render() {
+  const [, page, id] = location.hash.slice(1).split('/');
+  for (const panel of document.querySelectorAll('section')) {
+    panel.hidden = !id || panel.dataset.page !== page;
+    if (panel.hidden) continue;
+    const title = document.createElement('h2');
+    title.textContent = panel.getAttribute('aria-label') + ' / ' + page + ' / ' + id;
+    const output = document.createElement('output');
+    panel.replaceChildren(title);
+    for (const action of panel.dataset.actions.split(' ')) {
+      const button = document.createElement('button');
+      button.textContent = labels[action];
+      button.dataset.action = action;
+      button.dataset.ticket = crypto.randomUUID();
+      button.onclick = async () => {
+        const ticket = button.dataset.ticket;
+        button.dataset.ticket = crypto.randomUUID();
+        const response = await fetch('/inspect/' + id, {headers: {'x-action': action, 'x-ticket': ticket}});
+        const row = await response.json();
+        output.dataset.object = row.id;
+        output.dataset.field = row.field;
+        output.textContent = row.value;
+        output.dataset.ticket = row.ticket;
+      };
+      panel.append(button);
+    }
+    panel.append(output);
+  }
+  document.body.dataset.ready = location.hash;
+}
+addEventListener('hashchange', render);
+render();
+</script>
+</html>

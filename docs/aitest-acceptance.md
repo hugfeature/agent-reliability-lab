@@ -72,7 +72,7 @@ flowchart TD
 | 判定 | [audit.py](../arl/acceptance/audit.py) 验证来源、页面、证据摘要和事件归属，关联操作，逐项核对预期。 | coverage.json |
 | 门禁与差异 | [ui_acceptance.py](../arl/domains/ui_acceptance.py) 将差异交给共享 Harness。最后才读取可选的 claim。 | acceptance.md、claim-diff.json、review.json、result.json、manifest.json |
 
-该入口使用 `domain=ui` 和 `backend=acceptance`。保留原有 simulated、browser 和七个工具契约。新功能从 `arl run` 或 `arl audit-ui` 使用，没有新增宿主或 Agent 循环。
+该入口使用 `domain=ui` 和 `backend=acceptance`。保留原有 simulated、browser 和已有工具契约。新功能从 `arl run` 或 `arl audit-ui` 使用，没有新增宿主或 Agent 循环。
 
 ### 事件合同
 
@@ -94,9 +94,33 @@ flowchart TD
 
 - 页面访问率为至少一次有效访问的页面 ID 数除以冻结范围的页面数。不同对象、刷新和多标签访问不增加同一页的分子。加载失败、无权限和证据不足保留在分母。缺少完整采集回执时没有正式访问率。
 - visited、operated、verified 分别按页去重。verified 表示完成了至少一次比对，检查不符也计入。具体结论看 mismatches 和 checks。尝试历史在 attempts，失败、未关联操作和未完成请求保留到逐次记录。
-- operation_coverage 按页面和 action_key 去重，分开给出预设数量、实操数量、已比对数量和缺项。本例每页只规定一个查询动作，不能外推全部功能、业务路径或后端覆盖。
+- operation_coverage 按页面和 action_key 去重，分开给出预设数量、实操数量、已比对数量和缺项。采购示例每页只规定一个查询动作，不能外推全部功能、业务路径或后端覆盖。
 - 完整性失败、轮次不符、无效范围或业务差异阻断。缺页、缺核验或异常证据在 Direct 下为 DEGRADED，Strict 下为 BLOCKED。全部满足也只进入 NEEDS_REVIEW。任何模式都不会自动发布。
 - 整体采集未知与单项证据不足分开处理。掉线、事件截断、回执不匹配时不生成正式覆盖结论。删除一份截图只取消依赖它的访问，缺业务回查则保留动作证据。不要把所有 missing 都写成确定漏测。
+
+## 2A. 页面全部访问，功能仍然漏测
+
+[器材借用实验](../examples/ui/lending/partial.json)提供第二种应用。它有两页、四个查询动作、一个共用接口。控制实验故意只触发三个动作，并声称四个动作都已核验。
+
+```bash
+python -m arl run examples/ui/lending/partial.json --out runs/lending
+python -m arl run examples/ui/lending/browser.json --out runs/lending-browser
+```
+
+第一条可完全离线运行，第二条依赖 Chromium。报告的三个数字是 **2/2 页访问、3/4 个操作触发、2/4 个操作完成比对**。每页都至少比对了一次。仅看页面数会漏掉下面两项。
+
+| 页面及动作 | 本轮证据 | 结论 |
+| --- | --- | --- |
+| 器材架 · 查可用性 | B4，READY | 与 L1 一致 |
+| 器材架 · 查库位 | 无关联请求 | 留在 unexecuted |
+| 借用 · 查成色 | B4，GOOD | 与 L3 一致 |
+| 借用 · 查押金 | 界面显示 35，L4 未给出金额 | 留在 unknown_expectations，保留观察值，不计已比对 |
+
+- [页面源码](../examples/ui/lending/store.html)声明菜单、组件与可用控件。[独立规则表](../examples/ui/lending/rules.json)声明 page_ids、每个动作的操作标识、实际对象和预期。两份清单须逐页相符。新增控件或缺一条规则时停止采集，防止静默缩小范围。
+- 未知预期用 expected 为 null 和非空 unknown_reason 表达。以后获得有效依据，要更新来源并创建新范围，原来观察到的值不能直接充当预期。
+- 每次访问最多指定四个动作。动作请求使用同一路径，验证控件、操作标识、票据、对象、字段与新鲜观察。重复查询保留每次证据，按页面与动作去重。查其他对象不能冒领已冻结的对象预期。
+- claim 是页面自述，claim_checked 是比对自述。前者可以完全对上，后者仍有两处证据缺口。二者均不进入判定。查看 claim-diff.json 中的 checks_unsupported。
+- 这里的一条规则只对应一个动作的一项明确预期。完整流程还需覆盖不同前态、角色和分支。生产页面特征、数据来源和权限均需独立适配。
 
 ## 3. 现场实施顺序
 
@@ -155,7 +179,7 @@ flowchart TD
 
 | 类别 | 当前范围 |
 | --- | --- |
-| 仓库可运行 | 独立构造的十页应用，源码清单、固定动作、合成及 Chromium 采集、逐项判定、复算、自述差异和反例 |
+| 仓库可运行 | 独立构造的采购与器材借用应用，源码清单、固定动作、合成及 Chromium 采集、逐项判定、复算、自述差异和反例 |
 | 适配契约 | 私有前端解析、agent-browser 事件源、受控存储、只读业务回查、角色和真实构建识别 |
 | 后续实施 | 真实自主探索、业务写入因果验证、跨环境复现接线、多模块增量更新、正式权限隔离 |
 | 不做的推断 | 不从 HTTP 200、截图文件存在、页面覆盖率、模型自述推算业务通过率或 JVM 覆盖率 |

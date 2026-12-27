@@ -61,7 +61,14 @@ def validate(plan):
     require(plan.get('data_origin') == 'synthetic' and urlsplit(origin).hostname.endswith('.invalid'),
             'only synthetic .invalid origins are allowed')
     pages = plan['pages']
-    require(isinstance(pages, list) and len(pages) == 10, '试点必须提前固定 10 页，不能按访问结果调分母')
+    require(isinstance(pages, list) and 1 <= len(pages) <= 50, 'invalid page inventory')
+    if 'page_ids' in plan:
+        ids = plan['page_ids']
+        require(isinstance(ids, list) and all(string(x) for x in ids)
+                and len(ids) == len(pages) and set(ids) == {p['id'] for p in pages},
+                'source inventory differs from the reviewed page list')
+    else:
+        require(len(pages) == 10, '试点必须提前固定 10 页，不能按访问结果调分母')
     for p in pages:
         for k in ('id', 'name', 'source', 'route', 'anchor'):
             require(string(p[k]), '页面缺少 ' + k)
@@ -74,8 +81,20 @@ def validate(plan):
                 c = op['check']
                 require(c['via'] in ('db','query','ui') and string(c['field'])
                         and string(c['object_ref']) and string(c['source'])
-                        and type(c['expected']) in (str, int, bool), '缺少可独立回查的标量规则')
+                        and 'expected' in c, '缺少可独立回查的标量规则')
+                if c['expected'] is None:
+                    require(string(c.get('unknown_reason')), 'unknown expectation requires a reason')
+                else:
+                    require(type(c['expected']) in (str, int, bool) and 'unknown_reason' not in c,
+                            'expected value must be an unambiguous scalar')
         keys = [o['action_key'] for o in p.get('operations', [])]
+        if 'page_ids' in plan:
+            controls = p.get('controls')
+            require(isinstance(controls, list) and controls and len(set(controls)) == len(controls)
+                    and set(keys) == set(controls)
+                    and all(op.get('page') == p['id'] and op.get('check')
+                            and op['selector'] == op['action_key'] for op in p['operations']),
+                    'source actions differ from the reviewed operation inventory')
         # Every operation must have a stable ID within a page.
         require(len(keys) == len(set(keys)), '重复操作规则')
     for k in ('id', 'anchor'):

@@ -32,7 +32,10 @@ def review(control, raw, run_id, receipt_sha256=None):
 
     results = {p['id']:dict(id=p['id'], name=p['name'], source=p['source'],
                             visited=False, operated=False, checks=[], attempts=[],
-                            operations={o['action_key']: {'requests': [], 'checks': []}
+                            operations={o['action_key']: {
+                                'requests': [], 'checks': [], 'observations': [],
+                                'source': o['source'],
+                                'unknown_reason': o.get('check', {}).get('unknown_reason')}
                                         for o in p.get('operations', [])}) for p in pages}
     # A screenshot shared across different target pages warrants investigation.
     owners = defaultdict(set)
@@ -143,12 +146,18 @@ def _operations(events, view, p, origin, item, ref, gaps, raw):
             if not (rule and rule['object_ref']==req.get('object_ref')==e.get('object_ref')
                     and rule['field']==e.get('field') and rule['via']==e.get('via')
                     and e.get('fresh') is True and readback_ok(raw, e)
-                    and type(e.get('value')) is type(rule['expected'])
+                    and type(e.get('value')) in (str, int, bool)
+                    and (rule['expected'] is None or type(e['value']) is type(rule['expected']))
                     and type(responses[q].get('status')) is int and 200 <= responses[q]['status'] < 300):
                 gaps.append([e['seq'], '回查规则、对象、时效或响应不满足要求'])
                 continue
             used.add(q)
-            item['operations'][op['action_key']]['checks'].append(e['seq'])
+            operation = item['operations'][op['action_key']]
+            operation['observations'].append(dict(seq=e['seq'], request=q, value=e['value'],
+                                                   evidence_ref=e['evidence_ref']))
+            if rule['expected'] is None:
+                continue
+            operation['checks'].append(e['seq'])
             item['checks'].append(dict(action=req['action_seq'],request=q,response=responses[q]['seq'],
                                        observation=e['seq'],field=rule['field'],source=rule['source'],
                                        expected=rule['expected'], actual=e['value'], object_ref=e['object_ref'],
@@ -179,6 +188,8 @@ def _summary(results, plan, run_id, unassigned, gaps):
              for op, evidence in page['operations'].items()]
     depth = dict(planned=len(rules), operated=sum(bool(x['requests']) for _, x in rules),
                  checked=sum(bool(x['checks']) for _, x in rules),
+                 unexecuted=[key for key, x in rules if not x['requests']],
+                 unknown_expectations=[key for key, x in rules if x['unknown_reason']],
                  unchecked=[key for key, x in rules if not x['checks']])
     return dict(operation_coverage=depth, mode=plan['mode'], run_id=run_id,
                 env=plan['env'], build=plan['build'], role=plan['role'],

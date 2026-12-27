@@ -26,6 +26,18 @@ async function serve(route) {
   if (req.isNavigationRequest() && url.pathname === '/') {
     return route.fulfill({contentType: 'text/html; charset=utf-8', body: app});
   }
+  const inspect = /^\/inspect\/([\w-]+)$/.exec(url.pathname);
+  if (inspect) {
+    const id = inspect[1];
+    const catalogue = new Map([
+      ['B4', {availability: 'READY', location: 'A-12', condition: 'GOOD', deposit: '35'}],
+      ['B5', {availability: 'ON_LOAN', location: 'B-01'}],
+    ]);
+    const field = req.headers()['x-action'];
+    const item = catalogue.get(id) || {};
+    const value = Object.hasOwn(item, field) ? item[field] : 'UNKNOWN';
+    return route.fulfill({json: {id, field, value, ticket: req.headers()['x-ticket']}});
+  }
   const match = /^\/lookup\/([\w-]+)$/.exec(url.pathname);
   if (!match) return route.abort();
   const id = match[1];
@@ -47,8 +59,13 @@ async function observe(page, step) {
   fs.writeFileSync(path.join(out, 'shots', shot + '.png'), png);
   const blockers = await page.locator('[role=alert]:visible, dialog:visible').allTextContents();
   emit('view', step, {url, visible, shot, blockers, load: visible.length ? 'ready' : 'not_found'});
-  if (!step.lookup || visible.length !== 1 || blockers.length) return;
-  const button = panels.getByRole('button');
+  if (visible.length !== 1 || blockers.length) return;
+  for (const key of step.actions) await interact(page, panels, step, key);
+}
+
+async function interact(page, panels, step, key) {
+  // Only action identifiers admitted by the fixed Python adapter reach this selector.
+  const button = panels.locator('button[data-action="' + key + '"]');
   const ticket = await button.getAttribute('data-ticket');
   const selector = await button.getAttribute('data-action');
   if (!ticket || !selector) throw new Error('unbound interaction');
@@ -67,7 +84,8 @@ async function observe(page, step) {
   await page.waitForFunction(t => document.querySelector('section:not([hidden]) output')?.dataset.ticket === t, ticket);
   const output = panels.locator('output');
   const projection = {run_id, request_seq, object_ref: await output.getAttribute('data-object'),
-                      field: 'status', via: 'ui', value: await output.innerText()};
+                      field: (await output.getAttribute('data-field')) || 'status',
+                      via: 'ui', value: await output.innerText()};
   emit('observe', step, {...projection, fresh: true, projection});
 }
 

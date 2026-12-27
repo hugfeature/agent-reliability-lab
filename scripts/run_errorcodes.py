@@ -61,7 +61,7 @@ def execute(index, out, *, policy="direct", observations=None, resume_from=None)
     out.mkdir(parents=True, exist_ok=False)
     results, totals, seen, requests = [], Counter(), set(), set()
     static, missing = Counter(), []
-    channels = {"backend": Counter(), "ui": Counter()}
+    channels = {"backend": Counter(), "ui": Counter(), "branch": Counter()}
     for i, batch in enumerate(impact["batches"], 1):
         name = f"{i:04d}"
         require(batch["file"] == f"tasks/{name}.json", "unexpected task path")

@@ -1,0 +1,30 @@
+{
+  "version": "ec-gold-1",
+  "data_origin": "synthetic",
+  "gate": "BLOCKED",
+  "rules": {"BOX-R":"MATCH","BOX-F":"MATCH","BOX-L":"MATCH","CARD-W":"MATCH","CARD-I":"MATCH"},
+  "columns": ["case_id","rule_id","check","case_expected","status","backend","ui","branch","reasons","throw_line","split"],
+  "cases": [
+    ["B01","BOX-R","api","MATCH","MATCH","MATCH","NOT_REQUESTED","ISOLATED",[],10,"regression"],
+    ["B02","BOX-F","api","MATCH","MATCH","MATCH","NOT_REQUESTED","ISOLATED",[],12,"regression"],
+    ["B03","BOX-L","both","MATCH","UNVERIFIED","UNVERIFIED","UNVERIFIED","PREEMPTED",["PRIOR_GUARD_ACTIVE"],12,"regression"],
+    ["B04","BOX-L","both","MATCH","MATCH","MATCH","MATCH","ISOLATED",[],14,"regression"],
+    ["B05","BOX-L","api","MATCH","MATCH","MATCH","NOT_REQUESTED","ISOLATED",[],14,"regression"],
+    ["B06","BOX-L","api","MATCH","UNVERIFIED","UNVERIFIED","NOT_REQUESTED","PREEMPTED",["PRIOR_GUARD_ACTIVE"],10,"regression"],
+    ["B07","BOX-L","api","MATCH","UNVERIFIED","UNVERIFIED","NOT_REQUESTED","UNKNOWN",["PRIOR_GUARD_UNCHECKED"],14,"regression"],
+    ["B08","BOX-L","api","MATCH","MISMATCH","MISMATCH","NOT_REQUESTED","ISOLATED",["OBSERVED_CODE_DIFF"],14,"regression"],
+    ["B09","BOX-L","both","MATCH","UNVERIFIED","MATCH","UNVERIFIED","ISOLATED",["MISSING_UI"],14,"regression"],
+    ["B10","BOX-L","both","MATCH","MISMATCH","MATCH","MISMATCH","ISOLATED",["OBSERVED_MESSAGE_DIFF"],14,"regression"],
+    ["B11","BOX-L","ui","MATCH","MATCH","NOT_RUN","MATCH","NOT_RUN",[],null,"regression"],
+    ["B12","BOX-L","ui","MATCH","MISMATCH","UNVERIFIED","MATCH","UNKNOWN",["REQUEST_DESPITE_INTERCEPT"],null,"regression"],
+    ["B13","BOX-L","api","MATCH","MISMATCH","MISMATCH","NOT_REQUESTED","ISOLATED",["REJECTED_STATE_CHANGED"],14,"regression"],
+    ["B14","BOX-L","api","MATCH","NOT_RUN","NOT_RUN","NOT_REQUESTED","NOT_RUN",["NO_OBSERVATION"],null,"regression"],
+    ["B15","BOX-L","api","MATCH","MATCH","MATCH","NOT_REQUESTED","OBSERVED",[],14,"regression"],
+    ["B16","BOX-L","api","MATCH","UNVERIFIED","UNVERIFIED","NOT_REQUESTED","OTHER",["OTHER_THROW_SITE"],12,"regression"],
+    ["C01","CARD-W","api","MATCH","MATCH","MATCH","NOT_REQUESTED","ISOLATED",[],10,"transfer"],
+    ["C02","CARD-I","api","MATCH","UNVERIFIED","UNVERIFIED","NOT_REQUESTED","PREEMPTED",["PRIOR_GUARD_ACTIVE"],10,"transfer"],
+    ["C03","CARD-I","api","MATCH","MATCH","MATCH","NOT_REQUESTED","ISOLATED",[],12,"transfer"],
+    ["C04","CARD-I","both","MATCH","MISMATCH","MISMATCH","MISMATCH","ISOLATED",["CODE_DROPPED","OBSERVED_MESSAGE_DIFF"],12,"transfer"],
+    ["C05","CARD-I","both","MATCH","UNVERIFIED","UNVERIFIED","MATCH","UNKNOWN",["MISSING_REPLY"],12,"transfer"]
+  ]
+}

@@ -67,7 +67,7 @@ def demo(out, scenario="mapped", policy="direct"):
     else:
         capture = call_service(scenario)
         write_json(out / "capture.json", capture)
-    task["observations"] = [{**capture, "case_id": entry["case_ids"][0], "basis": entry["basis"]}]
+    task["observations"] = [{**capture, "case_id": entry["case_ids"][0], "basis": entry["bindings"][entry["case_ids"][0]]}]
     write_json(out / "observations.json", task["observations"])
     request = {"schema_version": "1", "name": "errorcodes.check", "call_id": "check",
                "arguments": {"task_json": json.dumps(task, ensure_ascii=False), "policy": policy}}

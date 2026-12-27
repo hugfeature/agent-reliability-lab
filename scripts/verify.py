@@ -126,6 +126,20 @@ def main():
             if result["status"] != "COMPLETED" or result["gate"] != gate or result["summary"]["live_execution_verified"]:
                 raise RuntimeError(f"errorcode gate or verification claim: {scenario}")
             print(f"PASS managed errorcodes / {scenario} / {policy} -> COMPLETED / {gate}")
+        evaluation = Path(temp) / "errorcode-evaluation"
+        rescored = Path(temp) / "errorcode-rescore"
+        records = evaluation / "predictions.json"
+        for dest, args in ((evaluation, []), (rescored, ["--predictions", str(records)])):
+            proc = subprocess.run([sys.executable, "scripts/evaluate_errorcodes.py", "--out", str(dest), *args],
+                                  cwd=ROOT, capture_output=True, text=True, timeout=40)
+            if proc.returncode:
+                raise RuntimeError(f"errorcode evaluation failed: {proc.stderr or proc.stdout}")
+        report = json.loads((evaluation / "score.json").read_text())
+        if (not report["passed"] or report["release_ready"] or report["overall"]["overclaims"]
+                or report["overall"]["cases"] != 21 or report["overall"]["fault_recall"]["denominator"] != 5
+                or (evaluation / "score.json").read_bytes() != (rescored / "score.json").read_bytes()):
+            raise RuntimeError("independent errorcode evaluation or replay mismatch")
+        print("PASS independent errorcodes / 21 decisions / 5 injected faults / identical offline rescore")
     print("Offline smoke matrix: 17/17 passed (managed tools: 12/12; browser: run scripts/verify_ui.py separately)")
 
 

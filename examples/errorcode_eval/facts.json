@@ -1,0 +1,7 @@
+{
+  "restricted": {"needs": [], "prepare": "choose_viewer", "source": "展箱入库，操作资格"},
+  "frozen": {"needs": [], "prepare": "freeze", "source": "展箱入库，冻结"},
+  "on_loan": {"needs": [], "prepare": "lend", "source": "展箱入库，外借"},
+  "wet": {"needs": [], "prepare": "apply_ink", "source": "印卡，未干"},
+  "incomplete": {"needs": [], "prepare": "omit_caption", "source": "印卡，内容缺失"}
+}

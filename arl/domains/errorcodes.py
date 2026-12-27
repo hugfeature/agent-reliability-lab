@@ -4,7 +4,7 @@ from copy import deepcopy
 import re
 
 from ..contracts import Finding, require
-from ..errorcode_sources import FORMAT, basis, closure, ident, nonempty, table
+from ..errorcode_sources import FORMAT, MAX_FACTS, basis, check_scope, closure, digest, ident, nonempty, table
 from ..report import plain
 
 
@@ -27,8 +27,13 @@ def validate_rule(rule):
     rows = table("| rule | action | fact | code | message |\n" + rule["quote"])
     require(len(rows) == 1 and all(k in rule and rule[k] == v for k, v in rows[0].items()
                                    if k != "line"), "PRD fields differ from quoted row")
-    names = {f"prds/{rule['prd']}.md", f"backend/{rule['service']}.py",
-             f"frontend/{rule['service']}.json"}
+    files = rule.get("sources")
+    require(isinstance(files, dict), "source references required")
+    names = {f"prds/{rule['prd']}.md"}
+    for path, value in ((f"backend/{rule['service']}.py", rule.get("guards")),
+                        (f"frontend/{rule['service']}.json", rule.get("ui_message"))):
+        if value or path in files:
+            names.add(path)
     if "browser_fixture" in rule:
         names.add(f"frontend/{ident(rule['browser_fixture'])}.html")
     policy = rule.get("code_policy", "direct")
@@ -43,8 +48,7 @@ def validate_rule(rule):
                 "invalid translation reference")
     else:
         require("translation" not in rule, "unexpected translation for direct rule")
-    files = rule.get("sources")
-    require(isinstance(files, dict) and files.keys() == names and
+    require(files.keys() == names and
             all(isinstance(v, str) and re.fullmatch("[0-9a-f]{64}", v) for v in files.values()),
             "missing or malformed source references")
     require(isinstance(rule.get("guards"), list), "guards required")
@@ -52,6 +56,10 @@ def validate_rule(rule):
         require(isinstance(guard, dict) and guard.get("action") == rule["action"]
                 and guard.get("fact") == rule["fact"] and ident(guard.get("code"))
                 and type(guard.get("line")) is int and guard["line"] > 0, "invalid guard binding")
+        prior = guard.get("prior")
+        require(type(guard.get("raise_line")) is int and guard["raise_line"] >= guard["line"]
+                and (prior is None or isinstance(prior, list) and len(prior) <= MAX_FACTS
+                     and all(ident(fact) for fact in prior)), "invalid branch context")
     if rule.get("translation") is not None:
         require(len(rule["guards"]) == 1 and
                 rule["translation"].get("internal") == rule["guards"][0]["code"],
@@ -64,7 +72,7 @@ def observation_ids(rows):
     ids = set()
     for row in rows:
         path = row.get("channel", "response")
-        require(path in ("response", "frontend"), "unsupported observation channel")
+        require(path in ("response", "api", "frontend"), "unsupported observation channel")
         key = ident(row.get("attempt_id" if path == "frontend" else "request_id"))
         require(key not in ids, "reused attempt or request evidence")
         ids.add(key)
@@ -88,16 +96,25 @@ def plan(state):
     for case in cases.values():
         key = ident(case.get("requirement_id"))
         require(key in rules, "case outside rule inventory")
-        require("expected" in case and (case["expected"] is None or nonempty(case["expected"])),
-                "case expected must be text or null")
+        if check_scope(case) != "ui":
+            require("expected" in case and (case["expected"] is None or nonempty(case["expected"])),
+                    "case expected must be text or null")
+        if "expected_message" in case:
+            require(case["expected_message"] is None or nonempty(case["expected_message"]),
+                    "expected_message must be text or null")
         grouped[key].append(case)
     observation_ids(observations.values())
     entries = []
     for key, rule in rules.items():
         validate_rule(rule)
         order = closure(rule["fact"], facts)
-        entries.append({"rule_id": key, "action": rule["action"], "case_ids": [c["id"] for c in grouped[key]],
-                        "basis": basis(rule, facts, grouped[key]),
+        fingerprint = basis(rule, facts, grouped[key])
+        checks = {c["id"]: check_scope(c) for c in grouped[key]}
+        bindings = {cid: digest([fingerprint, cid]) if len(checks) > 1 else fingerprint for cid in checks}
+        guard = rule["guards"][0] if len(rule["guards"]) == 1 else {}
+        entries.append({"rule_id": key, "action": rule["action"], "case_ids": list(checks),
+                        "basis": fingerprint, "bindings": bindings, "checks": checks,
+                        "exclude_before": guard.get("prior"), "target_line": guard.get("raise_line"),
                         "preparation": [{**facts[k], "fact": k} for k in order]})
     state.artifacts["check-plan"] = deepcopy(entries)
     state.artifacts["check-input"] = deepcopy(task)
@@ -105,30 +122,34 @@ def plan(state):
 
 def static_checks(state):
     results = []
+    scopes = {e["rule_id"]: set(e["checks"].values()) for e in state.artifacts["check-plan"]}
     for rule in state.task["rules"]:
         key, guards = rule["id"], rule["guards"]
         issues, errors = [], []
-        if rule["code"] is None:
+        api, ui = scopes[key] != {"ui"}, scopes[key] != {"api"}
+        if api and rule["code"] is None:
             issues.append("UNKNOWN_CODE")
-        if rule["message"] is None:
+        if ui and rule["message"] is None:
             issues.append("UNKNOWN_MESSAGE")
-        if len(guards) != 1:
+        if api and len(guards) != 1:
             issues.append("AMBIGUOUS_GUARD" if guards else "NO_SUPPORTED_GUARD")
-        elif rule.get("code_policy") == "translated":
+        elif api and rule.get("code_policy") == "translated":
             if rule["translation"] is None:
                 issues.append("UNRESOLVED_TRANSLATION")
             elif rule["code"] and rule["translation"]["public"] != rule["code"]:
                 errors.append("TRANSLATION_DIFF")
-        elif rule["code"] and guards[0]["code"] != rule["code"]:
+        elif api and rule["code"] and guards[0]["code"] != rule["code"]:
             errors.append("BACKEND_CODE_DIFF")
-        if rule["code"]:
+        if ui and rule["code"]:
             if rule["ui_message"] is None:
                 issues.append("NO_UI_MAPPING")
             elif rule["message"] and rule["ui_message"] != rule["message"]:
                 errors.append("UI_MESSAGE_DIFF")
+        if api and len(guards) == 1 and guards[0].get("prior") is None:
+            issues.append("UNKNOWN_GUARD_ORDER")
         for code in issues + errors:
             state.findings.append(Finding(code, key, code in errors))
-        results.append({"rule_id": key, "expected": [rule["code"], rule["message"]],
+        results.append({"rule_id": key, "checks": sorted(scopes[key]), "expected": [rule["code"], rule["message"]],
                         "backend": guards, "frontend": rule["ui_message"],
                         "code_policy": rule.get("code_policy", "direct"),
                         "translation": rule.get("translation"),
@@ -138,25 +159,103 @@ def static_checks(state):
     state.artifacts["static-checks"] = results
 
 
-def observe(rule, entry, obs):
-    """Separate proof of a local rejection from evidence of a backend response."""
-    def result(status, reasons, backend="UNVERIFIED", ui="UNVERIFIED"):
-        return {"status": status, "reasons": reasons, "backend": backend, "ui": ui}
+def branch_evidence(rule, obs):
+    """Separate a source-bound throw site from isolation inferred in the toy dialect."""
+    guards = rule["guards"]
+    if len(guards) != 1:
+        return "UNKNOWN", "AMBIGUOUS_BRANCH"
+    target = guards[0]
+    prior = target.get("prior")
+    facts = obs["before"]["facts"]
+    site = obs.get("raise_site")
+    if "raise_site" in obs:
+        if (not isinstance(site, dict) or type(site.get("line")) is not int or site["line"] < 1
+                or any(site.get(k) != obs[k] for k in ("request_id", "subject", "action"))
+                or site.get("source_sha") != rule["sources"][f"backend/{rule['service']}.py"]):
+            return "UNKNOWN", "UNBOUND_THROW_SITE"
+        if site["line"] != target["raise_line"]:
+            return "OTHER", "OTHER_THROW_SITE"
+        if prior and any(facts.get(k) is True for k in prior):
+            return "CONFLICT", "CONTRADICTORY_BRANCH_EVIDENCE"
+        return "OBSERVED", None
+    if prior is None:
+        return "UNKNOWN", "UNSUPPORTED_CONTROL_FLOW"
+    if any(facts.get(k) is True for k in prior):
+        return "PREEMPTED", "PRIOR_GUARD_ACTIVE"
+    if any(facts.get(k) is not False for k in prior):
+        return "UNKNOWN", "PRIOR_GUARD_UNCHECKED"
+    return "ISOLATED", None
+
+
+def api_check(rule, obs):
+    reply = obs.get("reply")
+    if not isinstance(reply, dict) or type(reply.get("rejected")) is not bool:
+        return "UNVERIFIED", "UNKNOWN", ["MISSING_REPLY"]
+    if not bound(reply, obs, "request_id"):
+        return "UNVERIFIED", "UNKNOWN", ["CROSS_RECORD"]
+    if not reply["rejected"]:
+        return "MISMATCH", "NOT_REJECTED", ["ACTION_ACCEPTED"]
+    branch, problem = branch_evidence(rule, obs)
+    if problem:
+        return "UNVERIFIED", branch, [problem]
+    errors, gaps = [], []
+    if rule.get("code_policy") == "translated":
+        if rule["translation"] is None:
+            gaps.append("UNRESOLVED_TRANSLATION")
+        elif not nonempty(reply.get("internal_code")):
+            gaps.append("MISSING_INTERNAL_CODE")
+        elif reply["internal_code"] != rule["guards"][0]["code"]:
+            errors.append("INTERNAL_CODE_DIFF")
+    if rule["code"] is None or "code" not in reply:
+        gaps.append("UNKNOWN_CODE")
+    elif reply["code"] is None or reply["code"] == "":
+        errors.append("CODE_DROPPED")
+    elif reply["code"] != rule["code"]:
+        errors.append("OBSERVED_CODE_DIFF")
+    return ("MISMATCH" if errors else "UNVERIFIED" if gaps else "MATCH"), branch, errors + gaps
+
+
+def bound(record, obs, key):
+    return (isinstance(record, dict) and record.get("subject") == obs["subject"]
+            and record.get(key) == obs[key])
+
+
+def ui_check(rule, obs, local):
+    ui = obs.get("ui")
+    if not isinstance(ui, dict):
+        return "UNVERIFIED", ["MISSING_UI"]
+    if not bound(ui, obs, "attempt_id" if local else "request_id"):
+        return "UNVERIFIED", ["CROSS_RECORD"]
+    if rule["message"] is None or "message" not in ui:
+        return "UNVERIFIED", ["UNKNOWN_MESSAGE"]
+    if ui["message"] != rule["message"]:
+        return "MISMATCH", ["OBSERVED_MESSAGE_DIFF"]
+    if local and ui.get("intercepted") is not True:
+        return "UNVERIFIED", ["LOCAL_REJECTION_UNPROVEN"]
+    return "MATCH", []
+
+
+def observe(rule, entry, obs, cid):
+    """Evaluate only predeclared checks. Missing evidence cannot change their scope."""
+    check = entry["checks"][cid]
+    wants_api, wants_ui = check != "ui", check != "api"
+
+    def result(status, reasons, backend="UNVERIFIED", ui="UNVERIFIED", branch="UNKNOWN"):
+        return {"status": status, "reasons": reasons, "check": check, "branch": branch,
+                "backend": backend, "ui": ui if wants_ui else "NOT_REQUESTED"}
 
     if obs is None:
-        return result("NOT_RUN", ["NO_OBSERVATION"], "NOT_RUN", "NOT_RUN")
-    if obs.get("basis") != entry["basis"]:
+        return result("NOT_RUN", ["NO_OBSERVATION"], "NOT_RUN", "NOT_RUN", "NOT_RUN")
+    if obs.get("basis") != entry["bindings"][cid]:
         return result("UNVERIFIED", ["STALE_OR_UNBOUND"])
     if obs.get("action") != rule["action"] or not nonempty(obs.get("subject")):
         return result("UNVERIFIED", ["WRONG_TARGET"])
     local = obs.get("channel") == "frontend"
-    before, after, reply, ui = (obs.get(k) for k in ("before", "after", "reply", "ui"))
-    transport = obs.get("dispatch") if local else reply
+    before, after = obs.get("before"), obs.get("after")
     key = "attempt_id" if local else "request_id"
-    if not all(isinstance(x, dict) for x in (before, after, transport, ui)):
+    if not isinstance(before, dict) or not isinstance(after, dict):
         return result("UNVERIFIED", ["MISSING_EVIDENCE"])
-    if (any(x.get("subject") != obs["subject"] for x in (before, after, transport, ui))
-            or any(x.get(key) != obs[key] for x in (transport, ui, after))):
+    if before.get("subject") != obs["subject"] or not bound(after, obs, key):
         return result("UNVERIFIED", ["CROSS_RECORD"])
     facts = before.get("facts")
     if not isinstance(facts, dict) or any(facts.get(step["fact"]) is not True
@@ -165,57 +264,53 @@ def observe(rule, entry, obs):
     if (not nonempty(before.get("state")) or not nonempty(after.get("state"))
             or after.get("settled") is not True):
         return result("UNVERIFIED", ["INCOMPLETE_OR_PENDING"])
-    errors, gaps = [], []
-    if before["state"] != after["state"]:
-        errors.append("REJECTED_STATE_CHANGED")
+    changed = before["state"] != after["state"]
+    errors = ["REJECTED_STATE_CHANGED"] if changed else []
+    reasons = []
     if local:
-        if ("reply" in obs or any("request_id" in r for r in (obs, ui, transport, after))
+        transport = obs.get("dispatch")
+        if not bound(transport, obs, key):
+            return result("MISMATCH" if errors else "UNVERIFIED", errors + ["CROSS_RECORD"])
+        if ("reply" in obs or "raise_site" in obs or "request_id" in obs
+                or any("request_id" in r for r in (transport, after))
+                or isinstance(obs.get("ui"), dict) and "request_id" in obs["ui"]
                 or transport.get("action") != rule["action"]):
-            return result("MISMATCH", ["CONFLICTING_DISPATCH"])
+            return result("MISMATCH", errors + ["CONFLICTING_DISPATCH"])
         requests = transport.get("requests")
         if not isinstance(requests, list) or transport.get("complete") is not True:
-            return result("UNVERIFIED", ["INCOMPLETE_DISPATCH_TRACE"])
+            return result("MISMATCH" if errors else "UNVERIFIED", errors + ["INCOMPLETE_DISPATCH_TRACE"])
         if requests:
             errors.append("REQUEST_DESPITE_INTERCEPT")
-            backend = "UNVERIFIED"
+            backend, branch = "UNVERIFIED", "UNKNOWN"
         else:
-            backend = "NOT_RUN"
-            gaps.append("FRONTEND_ONLY")
-        if ui.get("intercepted") is not True:
-            gaps.append("LOCAL_REJECTION_UNPROVEN")
+            backend, branch = "NOT_RUN", "NOT_RUN"
+            if wants_api:
+                reasons.append("FRONTEND_ONLY")
     else:
-        if "dispatch" in obs or ui.get("intercepted") is True:
-            return result("MISMATCH", ["CONFLICTING_DISPATCH"])
-        if type(reply.get("rejected")) is not bool:
-            return result("UNVERIFIED", ["INCOMPLETE_OR_PENDING"])
-        if not reply["rejected"]:
-            errors.append("ACTION_ACCEPTED")
-        if rule.get("code_policy") == "translated":
-            if rule["translation"] is None or len(rule["guards"]) != 1:
-                gaps.append("UNRESOLVED_TRANSLATION")
-            elif not nonempty(reply.get("internal_code")):
-                gaps.append("MISSING_INTERNAL_CODE")
-            elif reply["internal_code"] != rule["guards"][0]["code"]:
-                errors.append("INTERNAL_CODE_DIFF")
-        if rule["code"] is None or "code" not in reply:
-            gaps.append("UNKNOWN_CODE")
-        elif reply["code"] is None or reply["code"] == "":
-            errors.append("CODE_DROPPED")
-        elif reply["code"] != rule["code"]:
-            errors.append("OBSERVED_CODE_DIFF")
-        backend = "MISMATCH" if errors else "UNVERIFIED" if gaps else "MATCH"
-    if rule["message"] is None or "message" not in ui:
-        gaps.append("UNKNOWN_MESSAGE")
-        display = "UNVERIFIED"
-    elif ui["message"] != rule["message"]:
-        errors.append("OBSERVED_MESSAGE_DIFF")
-        display = "MISMATCH"
-    elif local and ui.get("intercepted") is not True:
-        display = "UNVERIFIED"
+        if "dispatch" in obs or (isinstance(obs.get("ui"), dict) and obs["ui"].get("intercepted") is True):
+            return result("MISMATCH", errors + ["CONFLICTING_DISPATCH"])
+        if wants_api:
+            backend, branch, reasons = api_check(rule, obs)
+            if changed:
+                backend = "MISMATCH"
+        else:
+            backend, branch = "NOT_REQUESTED", "NOT_REQUESTED"
+
+    display = "NOT_REQUESTED"
+    if wants_ui:
+        if branch in ("PREEMPTED", "OTHER", "CONFLICT"):
+            # A different rejection owns this message, even if the text happens to match.
+            display = "UNVERIFIED"
+        else:
+            display, ui_reasons = ui_check(rule, obs, local)
+            reasons.extend(ui_reasons)
+    if errors or "MISMATCH" in (backend, display):
+        status = "MISMATCH"
+    elif (wants_api and backend != "MATCH") or (wants_ui and display != "MATCH"):
+        status = "UNVERIFIED"
     else:
-        display = "MATCH"
-    status = "MISMATCH" if errors else "UNVERIFIED" if gaps else "MATCH"
-    return result(status, errors + gaps, backend, display)
+        status = "MATCH"
+    return result(status, errors + reasons, backend, display, branch)
 
 
 def replay(state):
@@ -229,12 +324,19 @@ def replay(state):
         if not entry["case_ids"]:
             state.findings.append(Finding("NO_GENERATED_CASE", key))
         for cid in entry["case_ids"]:
-            expected = cases[cid]["expected"]
-            aligned = "UNKNOWN" if expected is None or rule["code"] is None else (
-                "MATCH" if rule["code"] == expected else "MISMATCH")
+            case = cases[cid]
+            scope = check_scope(case)
+            pairs = [] if scope == "ui" else [(case["expected"], rule["code"])]
+            if scope != "api" and ("expected_message" in case or scope == "ui"):
+                pairs.append((case.get("expected_message"), rule["message"]))
+            aligned = "MATCH"
+            if any(None in pair for pair in pairs):
+                aligned = "UNKNOWN"
+            if any(left != right for left, right in pairs if None not in (left, right)):
+                aligned = "MISMATCH"
             if aligned != "MATCH":
                 state.findings.append(Finding("CASE_EXPECTED_" + aligned, cid, aligned == "MISMATCH"))
-            observed = observe(rule, entry, observations.get(cid))
+            observed = observe(rule, entry, observations.get(cid), cid)
             status, reasons = observed["status"], observed["reasons"]
             if status != "MATCH":
                 state.findings.append(Finding("REPLAY_" + status, f"{cid} {', '.join(reasons)}",
@@ -260,6 +362,7 @@ def reconcile(state):
     summary = {"format": FORMAT, "rules": len(planned), "missing_cases_for": no_case, "cases": len(expected),
                "static": dict(Counter(r["status"] for r in static)),
                "replay": dict(Counter(r["status"] for r in replayed)),
+               "branch": dict(Counter(r["branch"] for r in replayed)),
                "backend": dict(Counter(r["backend"] for r in replayed)),
                "ui": dict(Counter(r["ui"] for r in replayed)),
                "case_expectations": dict(Counter(r["case_expected"] for r in replayed)),
@@ -272,9 +375,9 @@ def reconcile(state):
     for row in static:
         lines.append(f"| {plain(row['rule_id'])} | {plain(row['source'])} | {row['status']} | "
                      f"{plain(', '.join(row['reasons']))} |")
-    lines += ["", "| 用例 | 规则 | 用例预期 | 提示 | 后端 | 观察对账 | 详情 |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines += ["", "| 用例 | 规则 | 范围 | 用例预期 | 目标分支 | 提示 | 后端 | 观察对账 | 详情 |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for row in replayed:
-        lines.append(f"| {plain(row['case_id'])} | {plain(row['rule_id'])} | {row['case_expected']} | "
+        lines.append(f"| {plain(row['case_id'])} | {plain(row['rule_id'])} | {row['check']} | {row['case_expected']} | {row['branch']} | "
                      f"{row['ui']} | {row['backend']} | {row['status']} | {plain(', '.join(row['reasons']))} |")
     lines += ["", "下列规则缺少用例。", ""] if no_case else []
     lines.extend(f"- {plain(key)}" for key in no_case)

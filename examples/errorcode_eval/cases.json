@@ -1,0 +1,23 @@
+[
+  {"id":"B01","requirement_id":"BOX-R","check":"api","expected":"BOX_1"},
+  {"id":"B02","requirement_id":"BOX-F","check":"api","expected":"BOX_7"},
+  {"id":"B03","requirement_id":"BOX-L","check":"both","expected":"BOX_7"},
+  {"id":"B04","requirement_id":"BOX-L","check":"both","expected":"BOX_7"},
+  {"id":"B05","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"B06","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"B07","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"B08","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"B09","requirement_id":"BOX-L","check":"both","expected":"BOX_7"},
+  {"id":"B10","requirement_id":"BOX-L","check":"both","expected":"BOX_7"},
+  {"id":"B11","requirement_id":"BOX-L","check":"ui","expected_message":"展箱暂不可收起"},
+  {"id":"B12","requirement_id":"BOX-L","check":"ui","expected_message":"展箱暂不可收起"},
+  {"id":"B13","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"B14","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"B15","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"B16","requirement_id":"BOX-L","check":"api","expected":"BOX_7"},
+  {"id":"C01","requirement_id":"CARD-W","check":"api","expected":"CARD_4"},
+  {"id":"C02","requirement_id":"CARD-I","check":"api","expected":"CARD_4"},
+  {"id":"C03","requirement_id":"CARD-I","check":"api","expected":"CARD_4"},
+  {"id":"C04","requirement_id":"CARD-I","check":"both","expected":"CARD_4"},
+  {"id":"C05","requirement_id":"CARD-I","check":"both","expected":"CARD_4"}
+]

@@ -63,7 +63,7 @@ def exercise(entry, scenario):
     if scenario == "changed-state":
         chart.state = "retired"
     ui = load_json(SOURCE / "frontend/dome.json")
-    obs = {**link, "case_id": entry["case_ids"][0], "basis": entry["basis"],
+    obs = {**link, "case_id": entry["case_ids"][0], "basis": entry["bindings"][entry["case_ids"][0]],
            "action": "retire", "before": before,
            "reply": {**link, "code": code, "rejected": code is not None},
            "ui": {**link, "message": ui.get(code)},

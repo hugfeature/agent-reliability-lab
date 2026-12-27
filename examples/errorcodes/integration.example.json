@@ -19,6 +19,7 @@
     "fixture_create": "<APPROVED_FIXTURE_FACTORY>",
     "api": "<EXISTING_API_RUNNER>",
     "ui": "<EXISTING_UI_OBSERVER>",
+    "branch_evidence": "<AUTHORIZED_TRACE_OR_ISOLATION_EVIDENCE>",
     "state_verifier": "<INDEPENDENT_READBACK>",
     "cleanup": "<ISOLATE_OR_CLEANUP>"
   },
@@ -36,6 +37,9 @@
   "acceptance": {
     "baseline": "<REVIEWED_RULE_INVENTORY>",
     "holdout": "<UNSEEN_CASE_SET>",
+    "frozen_checks": "<CASE_TO_API_UI_OR_BOTH>",
+    "independent_labels": "<REVIEWER_CONTROLLED_EXPECTATIONS>",
+    "full_run_reference": "<SAME_REVISION_FULL_RUN>",
     "evidence_store": "<PRIVATE_EVIDENCE_STORE>",
     "review_owner": "<QUALITY_OWNER>",
     "max_incremental_misses": null,

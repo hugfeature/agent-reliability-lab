@@ -1,0 +1,7 @@
+{
+  "data_origin": "synthetic",
+  "documents": [
+    {"id": "boxes", "module": "display", "service": "gallery"},
+    {"id": "cards", "module": "workshop", "service": "press"}
+  ]
+}

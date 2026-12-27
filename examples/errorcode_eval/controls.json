@@ -1,0 +1,23 @@
+{
+  "B01": {"active":["restricted"]},
+  "B02": {"active":["frozen"]},
+  "B03": {"active":["frozen","on_loan"]},
+  "B04": {"active":["on_loan"]},
+  "B05": {"active":["on_loan"]},
+  "B06": {"active":["restricted","on_loan"]},
+  "B07": {"active":["on_loan"],"omit_fact":"frozen"},
+  "B08": {"active":["on_loan"],"fault":"wrong-code"},
+  "B09": {"active":["on_loan"],"fault":"no-ui"},
+  "B10": {"active":["on_loan"],"fault":"bad-message"},
+  "B11": {"active":["on_loan"],"local":true},
+  "B12": {"active":["on_loan"],"local":true,"fault":"unexpected-post"},
+  "B13": {"active":["on_loan"],"fault":"drift"},
+  "B14": {"active":["on_loan"],"fault":"no-run"},
+  "B15": {"active":["on_loan"],"trace":true,"omit_fact":"frozen"},
+  "B16": {"active":["frozen","on_loan"],"trace":true},
+  "C01": {"active":["wet","incomplete"]},
+  "C02": {"active":["wet","incomplete"]},
+  "C03": {"active":["incomplete"]},
+  "C04": {"active":["incomplete"],"fault":"drop-code"},
+  "C05": {"active":["incomplete"],"fault":"no-reply"}
+}

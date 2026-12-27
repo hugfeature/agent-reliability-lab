@@ -7,13 +7,13 @@ import ast
 import hashlib
 import json
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from .contracts import InputError, require
 from .input import parse_json, read_text
 
-FORMAT = "errorcode-index-v2"
+FORMAT = "errorcode-index-v3"
 MAX_FILES = 10000
 MAX_FILE = 1024 * 1024
 MAX_TOTAL = 64 * MAX_FILE
@@ -61,28 +61,49 @@ def table(text):
     return result
 
 
+def _simple_guard(node, argument):
+    if not (isinstance(node, ast.If) and not node.orelse and isinstance(node.test, ast.Attribute)
+            and isinstance(node.test.value, ast.Name) and node.test.value.id == argument
+            and len(node.body) == 1 and isinstance(node.body[0], ast.Raise)):
+        return None
+    call = node.body[0].exc
+    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+            and call.func.id == "Reject" and len(call.args) == 1 and not call.keywords
+            and isinstance(call.args[0], ast.Constant) and nonempty(call.args[0].value)):
+        return None
+    return {"fact": ident(node.test.attr), "code": ident(call.args[0].value),
+            "line": node.lineno, "raise_line": node.body[0].lineno}
+
+
 def guards(text):
-    """Index simple direct guards only. Never infer a guard from a code search."""
+    """Carry ordered, unconditional earlier guards across PRD and batch boundaries."""
     try:
         module = ast.parse(text)
     except (SyntaxError, RecursionError, ValueError):
         raise InputError("unparseable synthetic service") from None
+    functions = [f for f in module.body if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    counts = Counter(f.name for f in functions)
     rows = []
-    for function in module.body:
-        if not isinstance(function, ast.FunctionDef):
+    for function in functions:
+        args = function.args.posonlyargs + function.args.args
+        if not args or isinstance(function, ast.AsyncFunctionDef):
             continue
+        known = counts[function.name] == 1 and not function.decorator_list
+        prior = []
         for node in function.body:
-            if not (isinstance(node, ast.If) and isinstance(node.test, ast.Attribute)
-                    and isinstance(node.test.value, ast.Name) and len(node.body) == 1
-                    and isinstance(node.body[0], ast.Raise)):
+            if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
                 continue
-            call = node.body[0].exc
-            if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
-                    and call.func.id == "Reject" and len(call.args) == 1 and not call.keywords
-                    and isinstance(call.args[0], ast.Constant) and nonempty(call.args[0].value)):
+            guard = _simple_guard(node, args[0].arg)
+            if guard is None:
+                # A helper, data mutation or unsupported condition can preempt this path.
+                known = False
                 continue
-            rows.append({"action": ident(function.name), "fact": ident(node.test.attr),
-                         "code": ident(call.args[0].value), "line": node.lineno})
+            rows.append({**guard, "action": ident(function.name),
+                         "prior": list(prior) if known else None})
+            if len(prior) >= MAX_FACTS:
+                known = False
+            elif known:
+                prior.append(guard["fact"])
     return rows
 
 
@@ -132,9 +153,26 @@ def closure(root, facts):
     return ordered
 
 
+def prerequisites(rule, facts):
+    """Earlier rejection conditions affect selection but are not positive setup steps."""
+    needed = set(closure(rule["fact"], facts))
+    for guard in rule["guards"]:
+        for fact in guard.get("prior") or ():
+            if fact in facts:
+                needed.update(closure(fact, facts))
+                require(len(needed) <= MAX_FACTS, "branch context budget exceeded")
+    return needed
+
+
 def basis(rule, facts, cases):
-    order = closure(rule["fact"], facts)
-    return digest([FORMAT, rule, {k: facts[k] for k in order}, cases])
+    keys = prerequisites(rule, facts)
+    return digest([FORMAT, rule, {k: facts[k] for k in keys}, cases])
+
+
+def check_scope(case):
+    target = case.get("check", "both")
+    require(target in ("api", "ui", "both"), "case.check must be api, ui or both")
+    return target
 
 
 def read_catalog(root, previous=None):
@@ -172,6 +210,7 @@ def read_catalog(root, previous=None):
     case_ids = set()
     for case in cases:
         require(isinstance(case, dict) and ident(case.get("id")) not in case_ids, "duplicate or invalid case")
+        check_scope(case)
         case_ids.add(case["id"])
         by_rule[ident(case.get("requirement_id"))].append(case)
 
@@ -198,9 +237,9 @@ def read_catalog(root, previous=None):
             issues.append(f"NO_RULE_TABLE {name}")
         if service not in services:
             grouped = defaultdict(list)
-            for guard in read(py, guards):
+            for guard in read(py, guards) if (root / py).exists() else []:
                 grouped[guard["action"], guard["fact"]].append(guard)
-            services[service] = grouped, read(ui, messages)
+            services[service] = grouped, read(ui, messages) if (root / ui).exists() else {}
         grouped, labels = services[service]
         for row in rows:
             key = row["id"]
@@ -209,7 +248,7 @@ def read_catalog(root, previous=None):
             used_guards.add((service, *pair))
             matches = grouped.get(pair, [])
             rule = {**row, "prd": name, "module": module, "service": service,
-                    "sources": {p: files[p]["sha"] for p in (md, py, ui)},
+                    "sources": {p: files[p]["sha"] for p in (md, py, ui) if p in files},
                     "guards": matches, "ui_message": labels.get(row["code"])}
             if mapping is not None:
                 if mapping_path in files:
@@ -248,7 +287,7 @@ def task_for(rules, facts, by_rule, keys, issues, task_id="error-check"):
     for key in keys:
         rule = rules[key]
         selected.append(rule)
-        needed.update(closure(rule["fact"], facts))
+        needed.update(prerequisites(rule, facts))
         cases.extend(by_rule[key])
     return {"schema_version": "1", "data_origin": "synthetic", "domain": "errorcodes",
             "task_id": task_id, "rules": selected, "facts": {k: facts[k] for k in sorted(needed)},

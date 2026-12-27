@@ -13,6 +13,8 @@ python -m unittest discover -s tests -p 'test_ui*.py' -v
 python scripts/verify_ui.py --out runs/aitest-browser
 ```
 
+先看浏览器矩阵 compare-repeat-wrong-value 和 compare-partial 目录里的 reproduction.md。核对两次独立采集有不同 ID，同构建差异得到 REPRODUCED，切换构建得到 INCOMPARABLE。详见[两轮差异复核](aitest-acceptance.md#2b-两轮独立采集后核对差异)。
+
 ## 再接私有现场
 
 1. 从一个已有任务追到调度、浏览器调用、截图、事件回调、结束判定，列文件、函数、身份、原始记录索引和缺口。复用原有 agent-browser 与 Harness。缺少的观测在工具层补。不得修改业务后端、挂载 Java Agent、绕过权限或向公网发送内部信息。

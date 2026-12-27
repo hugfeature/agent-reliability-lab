@@ -133,6 +133,34 @@ python -m arl run examples/ui/lending/browser.json --out runs/lending-browser
 - claim 是页面自述，claim_checked 是比对自述。前者可以完全对上，后者仍有两处证据缺口。二者均不进入判定。查看 claim-diff.json 中的 checks_unsupported。
 - 这里的一条规则只对应一个动作的一项明确预期。完整流程还需覆盖不同前态、角色和分支。生产页面特征、数据来源和权限均需独立适配。
 
+## 2B. 两轮独立采集后核对差异
+
+`audit-ui` 读取同一包证据，检查计算是否一致。`compare-ui` 分别读取两次执行的原始记录，检查已观察到的差异有没有再出现。第二轮由独立执行者按原步骤启动。两个目录指向同一轮次，直接阻断。这个入口只支持本仓库的合成验收任务，公开目录实验只提供界面核对。
+
+已有两次采集时，从验收方取得各自目录、运行 ID、事前范围摘要和采集回执摘要。执行顺序如下。
+
+```bash
+python -m arl compare-ui \
+  --first "$BUNDLE_A" "$RUN_A" "$SCOPE_A" "$RECEIPT_A" \
+  --second "$BUNDLE_B" "$RUN_B" "$SCOPE_B" "$RECEIPT_B" \
+  --out runs/reproduction
+```
+
+如需一键复现对照，在安装 Playwright 和 Chromium 后运行 `python scripts/verify_ui.py --out runs/browser-matrix`。脚本会启动两个浏览器进程，各自打开故意把订单状态显示为 CLOSED 的虚构应用，再与不同构建的正常应用做第三次对照。结果见 runs/browser-matrix 下的 compare-repeat-wrong-value 和 compare-partial。预期阻断由测试脚本检查，脚本自身通过表示结果符合预期。
+
+| 状态 | 判断依据 |
+| --- | --- |
+| REPRODUCED | 同一范围、页面、动作、对象、字段和规则来源再次出现相同错误值。后来成功也保留首个失败。 |
+| DIFFERENT_RESULT | 同一核验项出现了不同的错误值。保留新差异，不能替原问题结案。 |
+| INCOMPARABLE | 构建、环境、角色、采集模式或范围变更。先核对差异来源。 |
+| INSUFFICIENT_EVIDENCE | 未执行目标操作，缺回查或存在未解决的异常，证据无法支持未复现结论。 |
+| NOT_REPRODUCED | 同项复测有合格证据且比对相符。单轮未复现仍需人工判定。 |
+| NO_BASELINE_MISMATCH | 首报没有可确认的差异。保留首报缺口。 |
+
+打开 reproduction.md，按两轮事件行号定位原始记录。reproduction.json 保留实际值与逐次观察，original-coverage.json 和 rerun-coverage.json 均从原包复算。首报与复测都未使用执行方的结论。复测有差异时阻断，其他待处理项在 Direct 下至少降级。所有结果均不自动发布或关闭缺陷。
+
+不同 ID 只能排除原包直接复用，不能证明执行者相互隔离。本实验不推断真实系统的数据前态、组织或外部依赖等价。实际 A、B 环境需要先做可比性审核，跨环境自动裁决尚未接入。
+
 ## 3. 现场实施顺序
 
 公开仓库只接收合成任务和虚构来源。下列步骤在获授权的私有工程完成，真正的配置与数据留在该环境。见[接入清单及占位符](aitest-site-template.md)。无需修改业务后端或挂载 Java Agent。

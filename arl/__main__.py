@@ -35,6 +35,11 @@ def main():
     audit.add_argument("--receipt-sha256", help="digest independently retained by the supervisor")
     audit.add_argument("--scope-sha256", help="original scope digest from plan-ui")
     add_execution_options(audit)
+    comparison = commands.add_parser("compare-ui", help="compare two independently captured UI runs")
+    for name in ("first", "second"):
+        comparison.add_argument("--" + name, nargs=4, required=True,
+                                metavar=("BUNDLE", "RUN_ID", "SCOPE_SHA256", "RECEIPT_SHA256"))
+    add_execution_options(comparison)
     catalog_cmd = commands.add_parser("catalog-ui", help="read-only Books to Scrape control experiment")
     mode = catalog_cmd.add_mutually_exclusive_group(required=True)
     mode.add_argument("--allow-network", action="store_true", help="read a fixed public demo website")
@@ -117,6 +122,9 @@ def main():
             else:
                 result = run(task, args.out, policy, stages=stages(args.scope_sha256),
                              base_dir=args.task.parent)
+        elif args.command == "compare-ui":
+            from .acceptance.reproduction import compare
+            result = compare(args.first, args.second, args.out, policy)
         elif args.command == "catalog-ui":
             from .acceptance.catalog import execute
             result = execute(args.out, policy, allow_network=args.allow_network, replay=args.replay,

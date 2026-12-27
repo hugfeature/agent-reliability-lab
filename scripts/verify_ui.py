@@ -53,7 +53,7 @@ def main():
         verify_lending(Path(temp))
         verify_catalog(Path(temp))
         verify_errorcodes(Path(temp))
-    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 6/6; lending 4/4; catalogue 1/1; errorcode interception 3/3 passed")
+    print("Real browser matrix: legacy 3/3; managed strategies 4/4; cancellation/timeout 2/2; acceptance 7/7; lending 4/4; catalogue 1/1; errorcode interception 3/3 passed")
 
 
 def verify_catalog(root):
@@ -195,9 +195,11 @@ def verify_acceptance(root):
         'open-all': ((10, 0, 0), 'DEGRADED'),
         'check-all': ((10, 10, 10), 'NEEDS_REVIEW'),
         'wrong-value': ((3, 1, 1), 'BLOCKED'),
+        'repeat-wrong-value': ((3, 1, 1), 'BLOCKED'),
         'stale-ticket': (None, 'BLOCKED'),
         'wrong-object': ((1, 0, 0), 'DEGRADED'),
     }
+    saved = {}
     for kind, (expected, gate) in scenarios.items():
         app = root / ('app-' + kind)
         shutil.copytree(source, app)
@@ -223,7 +225,7 @@ def verify_acceptance(root):
             html = app / 'store.html'
             html.write_text(html.read_text(encoding='utf-8').replace(
                 "'/lookup/' + order", "'/lookup/P7'"), encoding='utf-8')
-        if kind == 'wrong-value':
+        if kind in ('wrong-value', 'repeat-wrong-value'):
             html = app / 'store.html'
             html.write_text(html.read_text(encoding='utf-8').replace(
                 'result.textContent = row.status;', "result.textContent = 'CLOSED';"), encoding='utf-8')
@@ -249,7 +251,7 @@ def verify_acceptance(root):
             page, = (p for p in report['pages'] if p['id'] == 'list')
             if len({check['request'] for check in page['checks']}) != 2:
                 raise RuntimeError('repeated click lost its independent readback')
-        mismatch = kind == 'wrong-value'
+        mismatch = kind in ('wrong-value', 'repeat-wrong-value')
         if (counts != expected or report['mode'] != 'chromium' or report['run_id'] != result['run_id']
                 or result['gate'] != gate or result['release_ready']
                 or (kind == 'wrong-object' and not report['gaps'])
@@ -258,7 +260,22 @@ def verify_acceptance(root):
                 or not (out/'raw/browser-end.json').is_file()
                 or not all(p.stat().st_size > 500 for p in (out/'raw/shots').glob('*.png'))):
             raise RuntimeError(f"unexpected Chromium acceptance result: {counts}, {result}")
+        receipt = json.loads((out/'capture-receipt.json').read_text(encoding='utf-8'))
+        saved[kind] = [str(out), result['run_id'], pin, receipt['receipt_sha256']]
         print(f"PASS browser independent review {kind}: {counts}, {result['gate']}")
+
+    for other, expected, code in [('repeat-wrong-value', 'REPRODUCED', 2), ('partial', 'INCOMPARABLE', 0)]:
+        dest = root/('compare-' + other)
+        proc = subprocess.run([sys.executable, '-m', 'arl', 'compare-ui', '--first', *saved['wrong-value'],
+                               '--second', *saved[other], '--out', str(dest)], cwd=ROOT, timeout=15)
+        reproduction = json.loads((dest/'reproduction.json').read_text(encoding='utf-8'))
+        row, = reproduction['differences']
+        if (proc.returncode != code or reproduction['statuses'] != [expected]
+                or reproduction['first_run'] == reproduction['second_run']
+                or row['page'] != 'list' or row['action'] != 'lookup' or row['first'] != 'CLOSED'
+                or bool(row['observations']) != (expected == 'REPRODUCED')):
+            raise RuntimeError(f"independent reproduction misclassified: {reproduction}")
+        print(f'PASS independent Chromium reproduction: {other} -> {expected}')
 
 
 def verify_managed(root):

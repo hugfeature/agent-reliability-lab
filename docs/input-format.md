@@ -6,7 +6,7 @@
 | --- | --- |
 | `schema_version` | 字符串 `"1"` |
 | `task_id` | 非空任务标识 |
-| `domain` | `testcases` / `ui` / `patent` |
+| `domain` | `testcases` / `errorcodes` / `ui` / `patent` |
 | `data_origin` | 必须为 `synthetic`，仅表示声明，不是自动脱敏保证 |
 
 ## 测试设计
@@ -21,6 +21,10 @@
 未知预期明确写 `null`；未解决业务问题在 `gaps` 写为问题。不要用编造的确定预期替代缺口。缺少来源会被记录，引用不存在的来源属于结构错误并阻断。只有 scope 选中的需求进入 Context Pack。
 
 [cross-section.json](../examples/testcases/cross-section.json) 展示状态和权限规则的双来源；[gap.json](../examples/testcases/gap.json) 展示重复名称规则缺失。三种情形均为模拟，不代表任何真实项目的行为。
+
+## 错误码检查
+
+[输入契约与完整示例](errorcode-workflow.md)说明如何把模拟文档、代码和已生成用例编译成独立分片。每份分片有 `rules`、`facts`、`generated_cases`、`catalog_issues` 和 `observations`。回执可为空，未提供时保留未执行状态。
 
 ## UI 与专利材料
 

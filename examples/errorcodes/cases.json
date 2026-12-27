@@ -1,0 +1,4 @@
+[
+  {"id": "TC-01", "requirement_id": "SKY-01", "expected": "SKY_17", "title": "借镜未还时撤展"},
+  {"id": "TC-02", "requirement_id": "INK-01", "expected": "INK_08", "title": "湿墨时装框"}
+]

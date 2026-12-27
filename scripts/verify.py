@@ -113,7 +113,20 @@ def main():
             if inspect_session(out)['state'] != 'CLOSED':
                 raise RuntimeError('managed domain did not close')
             print(f'PASS managed {domain} / {fixture} / {policy} -> COMPLETED / {gate}')
-    print("Offline smoke matrix: 17/17 passed (managed tools: 8/8; browser: run scripts/verify_ui.py separately)")
+        scenarios = [("match", "direct", "NEEDS_REVIEW"), ("wrong-code", "direct", "BLOCKED"),
+                     ("returned", "direct", "DEGRADED"), ("returned", "strict", "BLOCKED")]
+        for scenario, policy, gate in scenarios:
+            out = Path(temp) / f"errors-{scenario}-{policy}"
+            proc = subprocess.run([sys.executable, "scripts/demo_errorcodes.py", "--out", str(out),
+                                   "--scenario", scenario, "--policy", policy], cwd=ROOT,
+                                  capture_output=True, text=True, timeout=40)
+            if proc.returncode != (2 if gate == "BLOCKED" else 0):
+                raise RuntimeError(f"errorcode CLI failed: {proc.stderr}")
+            result = json.loads(proc.stdout)
+            if result["status"] != "COMPLETED" or result["gate"] != gate or result["summary"]["live_execution_verified"]:
+                raise RuntimeError(f"errorcode gate or verification claim: {scenario}")
+            print(f"PASS managed errorcodes / {scenario} / {policy} -> COMPLETED / {gate}")
+    print("Offline smoke matrix: 17/17 passed (managed tools: 12/12; browser: run scripts/verify_ui.py separately)")
 
 
 if __name__ == "__main__":

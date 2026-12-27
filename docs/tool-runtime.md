@@ -1,6 +1,6 @@
 # 工具执行契约
 
-项目独立运行。`arl.runtime.ToolSession`管理调用，`arl.tools.catalog()`提供版本化契约；固定Python工作进程复用用例、UI和专利领域能力。没有模型调用、后台Agent循环或自动重试，DeepSeek不参与运行。原有`arl run/prepare/ingest`保持兼容。
+项目独立运行。`arl.runtime.ToolSession`管理调用，`arl.tools.catalog()`提供版本化契约；固定Python工作进程复用用例、错误码、UI和专利领域能力。没有模型调用、后台Agent循环或自动重试，DeepSeek不参与运行。原有`arl run/prepare/ingest`保持兼容。
 
 ## 可运行示例
 
@@ -21,11 +21,12 @@ python scripts/demo_patent_search.py --out runs/patent-strict --policy strict
 
 浏览器工具需先安装Node.js、Playwright与Chromium，命令见[UI流程](ui-workflow.md)。每次使用新输出目录。最后一个专利命令退出2，领域BLOCKED草稿仍有完整日志与Word。专利示例重放公开观察，不执行网页查询。正文单次读取工具必须显式开启`--allow-network`；该选项只允许注册的固定公开来源，不接受任意URL或进程命令。
 
-## 三领域工具目录
+## 四领域工具目录
 
 | 工具 | 输入与策略 | 输出 |
 | --- | --- | --- |
 | testcases.generate | task_json；policy=direct/strict，默认direct | 复用结构化需求IR→覆盖→用例→校验；cases、CSV和评审草稿 |
+| errorcodes.check | task_json 和可选的 policy，支持 direct/strict | [错误码计划、静态检查、观察对账和报告](errorcode-workflow.md) |
 | ui.check | task_json；只接受simulated观察任务 | 复核已有观察，不启动浏览器；断言与门禁 |
 | ui.execute | task_json、fixture_html、execution_policy=fast/reliable | 真实离线浏览器；截图、DOM、actions、trace及UI报告 |
 | patent.review / search_prepare / search_import / fetch_publication | 保留现有专利契约 | 草稿、查询计划、引文对照或固定来源正文读取 |
@@ -92,4 +93,4 @@ run-directory/
 
 ## 验证与后续
 
-`python scripts/verify.py`覆盖工具契约、准入范围、联网拒绝、Strict门禁、重复调用、取消、超时、进程退出、无效/超大输出、路径约束、清单及截断日志，并重放用例Direct/Strict、观察成功/失败及两种专利策略。真实UI策略与取消/超时检查使用python scripts/verify_ui.py。真实联网和模型质量不由这些离线测试证明。三领域已接入同一契约；后续先补专利质量评估，再以明确任务开展模型实验，见[计划](roadmap.md)。
+`python scripts/verify.py`覆盖工具契约、准入范围、联网拒绝、Strict门禁、重复调用、取消、超时、进程退出、无效/超大输出、路径约束、清单及截断日志，并重放用例Direct/Strict、观察成功/失败及两种专利策略。真实UI策略与取消/超时检查使用python scripts/verify_ui.py。真实联网和模型质量不由这些离线测试证明。四个领域已接入同一契约；后续先补专利质量评估，再以明确任务开展模型实验，见[计划](roadmap.md)。

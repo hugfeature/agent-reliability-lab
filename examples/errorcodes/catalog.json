@@ -1,0 +1,7 @@
+{
+  "data_origin": "synthetic",
+  "documents": [
+    {"id": "sky", "module": "exhibition", "service": "dome"},
+    {"id": "ink", "module": "studio", "service": "press"}
+  ]
+}

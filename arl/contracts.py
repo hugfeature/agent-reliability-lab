@@ -69,4 +69,4 @@ def validate_envelope(task: Any):
     require(isinstance(task.get("task_id"), str) and bool(task["task_id"].strip()),
             "task_id is required")
     require(task.get("data_origin") == "synthetic", "this demo accepts synthetic data only")
-    require(task.get("domain") in {"testcases", "ui", "patent"}, "unsupported domain")
+    require(task.get("domain") in {"testcases", "ui", "patent", "errorcodes"}, "unsupported domain")

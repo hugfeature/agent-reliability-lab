@@ -4,6 +4,8 @@
 def stages_for(domain, task=None):
     if domain == "testcases":
         from .testcases import stages
+    elif domain == "errorcodes":
+        from .errorcodes import stages
     elif domain == "ui":
         from .ui import stages
     else:

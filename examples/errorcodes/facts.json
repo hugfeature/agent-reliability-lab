@@ -1,0 +1,6 @@
+{
+  "chart_open": {"needs": [], "prepare": "open_chart", "source": "模拟展厅规则 §1，星图处于展示中"},
+  "loan_linked": {"needs": ["chart_open"], "prepare": "issue_lens", "source": "模拟器材借用 §2，借镜单关联当前星图"},
+  "lens_out": {"needs": ["loan_linked"], "prepare": "read_balance", "source": "模拟归还规则 §3，借出数扣除已归还数大于零"},
+  "ink_wet": {"needs": [], "prepare": "print_plate", "source": "模拟印刷规则 §1，印版刚刚着墨"}
+}

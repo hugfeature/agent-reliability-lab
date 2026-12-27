@@ -1,6 +1,8 @@
 # agent-reliability-lab
 
-把泛化的工程方法落到一个可运行、可检查失败证据的实验仓库。测试设计、UI 执行和专利交底材料流程复用同一个 Harness，分别保留独立的领域契约。
+把泛化的工程方法落到一个可运行、可检查失败证据的实验仓库。测试设计、错误码检查、UI 执行和专利交底材料流程复用同一个 Harness，分别保留独立的领域契约。
+
+**错误码检查已接入。** [项目实施手册](docs/errorcode-implementation.md) · [运行与故障复现](docs/errorcode-workflow.md) · [Skill](skills/errorcode-check/SKILL.md) · [私有接入占位清单](examples/errorcodes/integration.example.json)。支持模拟 PRD、前后端索引、用例对账、跨单据前提、增量分批与回执核对。
 
 **AITest 独立验收实验**　探索记录声称十页全部测完，独立复算只确认进入三页，其中一页完成业务比对。用同一 Harness 复现虚报、重复访问和证据缺失。[项目实施手册](docs/aitest-acceptance.md) · [私有接入工作表](docs/aitest-site-template.md)
 
@@ -37,6 +39,16 @@ python scripts/verify.py
 ```
 
 `ui/failure` 预期退出码为 `2`。验证脚本会在临时目录运行全部示例，并检查 Gate 与退出码，不会留下冲突的运行目录。
+
+## 错误码检查
+
+```bash
+python scripts/demo_errorcodes.py --out runs/sky-match
+python scripts/benchmark_errorcodes.py --documents 2100
+python scripts/demo_errorcodes.py --scenario wrong-code --out runs/sky-wrong
+```
+
+最后一条故意引入返回码错误，预期退出 2。打开 `runs/sky-wrong/session/check/errorcodes.md` 查看静态一致但观察不一致的样本。规模实验只验证合成短文档的筛选和对账，未访问真实系统。
 
 ## UI：执行用例并保存证据
 
@@ -87,6 +99,7 @@ python -m arl ingest runs/markdown-request examples/markdown/response.json --out
 | 领域 | 两种策略 | 当前控制内容 |
 | --- | --- | --- |
 | 测试用例 | Direct / Strict | Direct 保留缺口输出草稿；Strict 将未解决缺口阻断。结构错误两者都阻断 |
+| 错误码 | Direct / Strict | 独立规则和用例对账，缺回执保留未执行，确定差异阻断 |
 | UI | Fast / Reliable | Fast 在允许继续的失败后采集证据；Reliable 使用稳定定位并在失败后停止 |
 | 专利材料 | 通用 Direct / Strict | Direct 保留待补材料；Strict 阻断未解决证据或检索问题 |
 
@@ -96,7 +109,7 @@ python -m arl ingest runs/markdown-request examples/markdown/response.json --out
 
 - Runtime：统一输入契约、阶段事件、步数/耗时/重试预算、失败产物、结果摘要与 SHA-256 清单。
 - Policy：Direct/Strict 共用链路。Direct 保留可评审草稿和缺口；Strict 在结构校验之外将未解决缺口阻断。
-- Domain：测试设计、UI 计划与浏览器执行、专利材料与交底草稿各自独立；旧版模拟观察和简要材料格式继续兼容。
+- Domain：测试设计、错误码检查、UI 计划与浏览器执行、专利材料与交底草稿各自独立；旧版模拟观察和简要材料格式继续兼容。
 - Context：结构化输入按需求 ID 选取；Markdown 按明确标题选段，保留原文块与行号；同一规则可关联多个章节。此处不包含自动依赖检索或长期记忆。
 - Reviewer：生成待人工核对的问题与清单。所有运行 `release_ready=false`。
 
@@ -135,7 +148,7 @@ CSV 一行一个用例，字段和值写在 `data`，操作写在 `steps`，列�
 
 ## 项目自己的工具执行入口
 
-借鉴DeepSeek Harness的工具契约、日志与生命周期设计；项目独立运行，无DeepSeek宿主、Cordis或dsh-tools依赖。用例、UI和专利共七个工具由共享Harness入口管理：输入/输出校验、工具范围与联网权限、总调用数与截止时间、重复调用抑制、取消及进程清理。
+借鉴DeepSeek Harness的工具契约、日志与生命周期设计；项目独立运行，无DeepSeek宿主、Cordis或dsh-tools依赖。用例、错误码、UI和专利共八个工具由共享Harness入口管理：输入/输出校验、工具范围与联网权限、总调用数与截止时间、重复调用抑制、取消及进程清理。
 
 ```bash
 python -m arl tools list
@@ -155,4 +168,4 @@ python scripts/demo_patent_search.py --out runs/patent-search-strict --policy st
 
 ## 下一步计划
 
-[项目计划与完成标准](docs/roadmap.md)持续更新。UI 独立验收下一步为多操作与未知预期的迁移试验。专利方向继续补检索与引文质量评估集，区分程序一致性和人工复核的语义支持；随后再开展统一模型实验。三领域已接到同一契约，保留Direct/Strict、Fast/Reliable策略及失败证据。
+[项目计划与完成标准](docs/roadmap.md)持续更新。四个领域共用执行契约，保留 Direct/Strict、Fast/Reliable 策略及失败证据。错误码检查下一步补齐前端拦截和统一异常转换样本。UI 独立验收下一步为多操作与未知预期的迁移试验。专利方向继续补检索与引文质量评估集，区分程序一致性和人工复核的语义支持，随后开展统一模型实验。

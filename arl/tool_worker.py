@@ -1,4 +1,4 @@
-"""Fixed worker for existing testcase and UI adapters, under the shared ToolSession."""
+"""Fixed worker for offline domain adapters, under the shared ToolSession."""
 import hashlib
 import os
 from pathlib import Path
@@ -19,7 +19,9 @@ def evaluate(request):
     validate(args, tool.input_schema)
     task = strict_json(args['task_json'])
     validate_envelope(task)
-    require(task['domain'] == ('testcases' if operation == 'testcases_generate' else 'ui'), 'wrong domain')
+    domains = {'testcases_generate': 'testcases', 'errorcodes_check': 'errorcodes',
+               'ui_check': 'ui', 'ui_execute': 'ui'}
+    require(task['domain'] == domains[operation], 'wrong domain')
     if operation == 'ui_check':
         require(task.get('backend', 'simulated') == 'simulated', 'observation check cannot launch browser')
     if operation == 'ui_execute':

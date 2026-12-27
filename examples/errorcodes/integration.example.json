@@ -1,0 +1,44 @@
+{
+  "purpose": "private-adapter-design-only",
+  "enabled": false,
+  "sources": {
+    "document_inventory": "<PRD_MANIFEST>",
+    "effective_revision": "<APPROVED_REVISION>",
+    "generated_cases": "<CASE_EXPORT>",
+    "case_to_rule_mapping": "<REVIEWED_CASE_RULE_MAP>",
+    "backend_revision": "<BACKEND_SNAPSHOT>",
+    "frontend_revision": "<FRONTEND_SNAPSHOT>",
+    "exception_mapper": "<ERROR_TRANSFORMATION_RULES>",
+    "message_catalog": "<LOCALE_AND_MESSAGE_CATALOG>",
+    "dependency_catalog": "<REVIEWED_FACT_EDGES>"
+  },
+  "adapters": {
+    "single_document_extractor": "<EXISTING_REQUIREMENT_ADAPTER>",
+    "symbol_index": "<LANGUAGE_SPECIFIC_INDEXER>",
+    "fixture_query": "<READ_ONLY_LOOKUP>",
+    "fixture_create": "<APPROVED_FIXTURE_FACTORY>",
+    "api": "<EXISTING_API_RUNNER>",
+    "ui": "<EXISTING_UI_OBSERVER>",
+    "state_verifier": "<INDEPENDENT_READBACK>",
+    "cleanup": "<ISOLATE_OR_CLEANUP>"
+  },
+  "execution": {
+    "environment": "<ISOLATED_TEST_ENVIRONMENT>",
+    "build_id": "<DEPLOYED_BUILD_ID>",
+    "tenant": "<TEST_TENANT>",
+    "identity_ref": "<LOCAL_IDENTITY_REFERENCE>",
+    "allowed_actions": [],
+    "writes_enabled": false,
+    "deadline_seconds": null,
+    "max_attempts": null,
+    "concurrency_per_service": null
+  },
+  "acceptance": {
+    "baseline": "<REVIEWED_RULE_INVENTORY>",
+    "holdout": "<UNSEEN_CASE_SET>",
+    "evidence_store": "<PRIVATE_EVIDENCE_STORE>",
+    "review_owner": "<QUALITY_OWNER>",
+    "max_incremental_misses": null,
+    "max_human_minutes_per_batch": null
+  }
+}
